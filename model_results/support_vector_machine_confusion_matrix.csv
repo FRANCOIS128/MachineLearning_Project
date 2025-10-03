@@ -1,0 +1,5 @@
+,Pred_Car,Pred_Cycling,Pred_Public Transport,Pred_Walking
+True_Car,3757,0,15,27
+True_Cycling,57,0,1,10
+True_Public Transport,139,0,78,19
+True_Walking,489,0,8,240

@@ -1,0 +1,197 @@
+
+================================================================================
+CLUSTERING & PROFILING ANALYSIS SUMMARY - SECTION 4.5
+================================================================================
+
+OBJECTIVE:
+----------
+Identify distinct groups of travellers with similar travel behaviours and
+uncover hidden patterns in the VISTA travel data using unsupervised learning.
+
+================================================================================
+
+PART A: TRAVELER PROFILE CLUSTERING
+================================================================================
+
+METHODOLOGY:
+------------
+- Clustering Level: Person/Individual level
+- Algorithm: K-Means Clustering
+- Number of Clusters: 2 (determined by Silhouette Score)
+- Features Used: hhsize, totalvehs, veh_per_capita, num_trips, avg_distance, total_distance, avg_travtime
+- Sample Size: 5829 individuals
+
+JUSTIFICATION:
+--------------
+Person-level clustering was chosen to identify distinct traveler segments based
+on their demographic characteristics, household context, and overall travel
+behavior patterns. This approach aligns with the research question's goal to
+understand factors influencing mode choice at the individual level.
+
+CLUSTER QUALITY METRICS:
+-------------------------
+Silhouette Score: 0.4954
+  (Range: -1 to 1, higher is better. >0.5 indicates good cluster separation)
+Davies-Bouldin Score: 1.2060
+  (Lower is better. Measures average similarity between clusters)
+Calinski-Harabasz Score: 1321.0876
+  (Higher is better. Ratio of between-cluster to within-cluster variance)
+
+TRAVELER CLUSTER PROFILES:
+---------------------------
+
+Cluster 0: Moderate Travelers
+  Size: 5459 persons (93.7% of sample)
+  
+  Household Characteristics:
+    - Avg Household Size: 3.19 persons
+    - Avg Total Vehicles: 1.93
+    - Avg Vehicles per Capita: 0.675
+  
+  Travel Behavior:
+    - Avg Number of Trips: 4.21
+    - Avg Trip Distance: 7.88 km
+    - Avg Total Distance: 30.28 km
+    - Avg Travel Time: 17.30 min
+  
+  Primary Mode Distribution:
+    - Car: 81.4%
+    - Public Transport: 6.1%
+    - Walking: 11.3%
+
+Cluster 1: High-Mobility Car Users
+  Size: 370 persons (6.3% of sample)
+  
+  Household Characteristics:
+    - Avg Household Size: 3.04 persons
+    - Avg Total Vehicles: 2.06
+    - Avg Vehicles per Capita: 0.745
+  
+  Travel Behavior:
+    - Avg Number of Trips: 3.28
+    - Avg Trip Distance: 65.73 km
+    - Avg Total Distance: 173.47 km
+    - Avg Travel Time: 73.67 min
+  
+  Primary Mode Distribution:
+    - Car: 87.6%
+    - Public Transport: 11.4%
+
+================================================================================
+
+PART B: TRIP PATTERN CLUSTERING
+================================================================================
+
+METHODOLOGY:
+------------
+- Clustering Level: Individual trip level
+- Algorithm: K-Means Clustering
+- Number of Clusters: 2 (determined by Silhouette Score)
+- Features Used: cumdist, travtime, triptime, tripno, mode_encoded
+- Sample Size: 10000 trips (sampled from 24199 total)
+
+JUSTIFICATION:
+--------------
+Trip-level clustering was performed to identify distinct travel patterns based
+on trip characteristics such as distance, duration, and mode. This complements
+the person-level analysis by revealing different types of journeys that
+individuals make, which may vary by purpose, time, and destination.
+
+CLUSTER QUALITY METRICS:
+-------------------------
+Silhouette Score: 0.5359
+Davies-Bouldin Score: 0.9328
+Calinski-Harabasz Score: 4149.7289
+
+TRIP CLUSTER PROFILES:
+-----------------------
+
+Cluster 0: Short Local Trips
+  Size: 9009 trips (90.1% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 5.55 km
+    - Avg Travel Time: 12.67 min
+    - Avg Total Trip Time: 12.89 min
+    - Avg Trip Number in Sequence: 3.48
+    - Dominant Mode: Car
+
+Cluster 1: Long-Distance Travel
+  Size: 991 trips (9.9% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 45.99 km
+    - Avg Travel Time: 64.47 min
+    - Avg Total Trip Time: 67.50 min
+    - Avg Trip Number in Sequence: 2.68
+    - Dominant Mode: Car
+
+================================================================================
+
+KEY INSIGHTS & INTERPRETATIONS
+================================================================================
+
+1. TRAVELER HETEROGENEITY:
+   The analysis revealed 2 distinct traveler profiles, demonstrating
+   significant heterogeneity in travel behavior across the population. This
+   suggests that one-size-fits-all transport policies may not be effective.
+
+2. VEHICLE ACCESS IS CRITICAL:
+   Clusters with higher vehicle ownership (vehicles per capita) show distinctly
+   different travel patterns, including longer average distances and higher
+   car mode share. This highlights the strong influence of vehicle access on
+   mode choice.
+
+3. TRIP PURPOSE VARIATION:
+   The 2 trip pattern clusters reveal that individuals make different
+   types of journeys. Short local trips likely represent daily activities
+   (shopping, school), while long-distance trips may be work commutes or
+   recreational travel.
+
+4. IMPLICATIONS FOR POLICY:
+   - Target sustainable transport interventions to specific traveler segments
+   - Design infrastructure improvements based on identified trip patterns
+   - Consider vehicle ownership when planning public transport alternatives
+
+LIMITATIONS:
+------------
+1. Clustering results depend on feature selection and algorithm choice
+2. K-Means assumes spherical clusters and may miss complex patterns
+3. Optimal cluster number is somewhat subjective despite metrics
+4. Cross-sectional data cannot capture temporal changes in behavior
+5. Sampling for trip clustering may not fully represent all patterns
+
+RECOMMENDATIONS:
+-----------------
+1. Validate clusters with domain expertise and policy context
+2. Consider hierarchical clustering for alternative groupings
+3. Explore cluster-specific mode choice models for deeper insights
+4. Link clusters to geographic/spatial data for regional analysis
+
+================================================================================
+
+OUTPUT FILES GENERATED:
+================================================================================
+
+Traveler Profile Clustering:
+- traveler_optimal_clusters.png (Elbow & Silhouette plots)
+- traveler_clusters_pca.png (PCA visualization)
+- traveler_cluster_profiles.csv (Numerical profiles)
+- traveler_cluster_mode_distribution.csv (Mode preferences)
+- traveler_cluster_features.png (Feature distributions)
+- traveler_cluster_modes.png (Mode distribution plot)
+
+Trip Pattern Clustering:
+- trip_optimal_clusters.png (Elbow & Silhouette plots)
+- trip_clusters_pca.png (PCA visualization)
+- trip_cluster_profiles.csv (Numerical profiles)
+
+Overall:
+- cluster_sizes.png (Cluster size comparison)
+- clustering_summary_report.txt (This report)
+
+All files saved in 'clustering_results/' directory.
+
+================================================================================
+END OF REPORT
+================================================================================

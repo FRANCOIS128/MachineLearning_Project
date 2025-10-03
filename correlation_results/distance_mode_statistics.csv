@@ -1,0 +1,3 @@
+Test,Statistic,P-value,Significant
+ANOVA,349.0228399924291,6.939753877606772e-222,True
+Kruskal-Wallis,7124.015669435664,0.0,True

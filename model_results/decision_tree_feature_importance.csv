@@ -1,0 +1,91 @@
+feature,importance
+cumdist,0.5587086404381231
+travtime,0.28101472016762685
+triptime,0.11760833023145303
+veh_per_capita,0.01056950518792289
+hhsize,0.005197242226090049
+origpurp1_Education,0.004677019673112728
+destpurp1_Education,0.0038191929476412193
+destpurp1_Buy Something,0.0035424929753138136
+tripno,0.0033919365527991336
+totalvehs,0.0024641810575546743
+time_period_OffPeak,0.0017345305085953637
+origpurp1_At Home,0.0017097307552853484
+dwelltype_Separate House,0.0009319465341618495
+anywork_Yes,0.0007093434511356926
+"hhinc_group_$2,500-$2,999 ($130,000-$155,999)",0.0005506833006519586
+agegroup_5->9,0.0005012772416636693
+relationship_Spouse,0.0003356062671031766
+origpurp1_Recreational,0.0003036325420289339
+anywork_Not applicable,0.0002634307424177132
+origpurp1_Social,0.00023138217464916313
+destpurp1_Work Related,0.00022935562987797282
+agegroup_10->14,0.0001656006594971704
+agegroup_35->39,0.0001466770702309681
+origpurp1_Buy Something,0.00014471775998996616
+origpurp1_Work Related,0.00012084808637166139
+agegroup_65->69,0.00011066524574593118
+sex_Male,8.007024041306063e-05
+owndwell_Fully Owned,7.663845380156499e-05
+agegroup_80->84,5.970984441104284e-05
+agegroup_30->34,5.908102022289385e-05
+owndwell_Being Rented,5.817009081212827e-05
+dwelltype_Terrace or Townhouse,5.614324723992166e-05
+carlicence_No Car Licence,5.455195245311634e-05
+agegroup_25->29,5.018268552108632e-05
+"hhinc_group_$4,500-$4,999 ($234,000-$259,999)",4.9666892016137084e-05
+carlicence_Green Probationary Licence,4.270893223004725e-05
+destpurp1_Social,4.1693773134808536e-05
+time_period_MorningPeak,3.379192461708787e-05
+"dwelltype_Unit, Flat or Apartment",2.9107088357549383e-05
+destpurp1_At Home,2.3344303977684775e-05
+relationship_Unrelated,2.0495297037272088e-05
+agegroup_15->19,1.3221833771894597e-05
+"hhinc_group_$5,000-$5,999 ($260,000-$311,999)",1.2951962418699704e-05
+"hhinc_group_$1,750-$1,999 ($91,000-$103,999)",1.2676387050041125e-05
+carlicence_Learners Permit,1.112891783530225e-05
+agegroup_60->64,9.168416825438725e-06
+agegroup_55->59,9.040925929266547e-06
+origpurp1_Other Purpose,7.714408381644827e-06
+"hhinc_group_$500-$649 ($26,000-$33,799)",6.051974497995818e-06
+agegroup_85->89,0.0
+"hhinc_group_$150-$299 ($7,800-$15,599)",0.0
+origpurp1_Personal Business,0.0
+origpurp1_Pick-up or Deliver Something,0.0
+origpurp1_Pick-up or Drop-off Someone,0.0
+"hhinc_group_$1-$149 ($1-$7,799)",0.0
+owndwell_Occupied Rent-Free,0.0
+origpurp1_Unknown Purpose (at start of day),0.0
+"hhinc_group_$800-$999 ($41,600-$51,999)",0.0
+"hhinc_group_$8,000 or more ($416,000 or more)",0.0
+"hhinc_group_$1,500-$1,749 ($78,000-$90,999)",0.0
+destpurp1_Change Mode,0.0
+"hhinc_group_$1,250-$1,499 ($65,000-$77,999)",0.0
+destpurp1_Other Purpose,0.0
+destpurp1_Personal Business,0.0
+destpurp1_Pick-up or Deliver Something,0.0
+destpurp1_Pick-up or Drop-off Someone,0.0
+destpurp1_Recreational,0.0
+"hhinc_group_$650-$799 ($33,800-$41,599)",0.0
+agegroup_20->24,0.0
+origpurp1_Change Mode,0.0
+agegroup_90->94,0.0
+agegroup_40->44,0.0
+agegroup_95->99,0.0
+relationship_Grandchild,0.0
+relationship_Other,0.0
+relationship_Other relative,0.0
+"hhinc_group_$6,000-$7,999 ($312,000-$415,999)",0.0
+relationship_Sibling,0.0
+"hhinc_group_$4,000-$4,499 ($208,000-$233,999)",0.0
+agegroup_75->79,0.0
+agegroup_70->74,0.0
+agegroup_50->54,0.0
+"hhinc_group_$400-$499 ($20,800-$25,999)",0.0
+carlicence_Red Probationary Licence,0.0
+"hhinc_group_$300-$399 ($15,600-$20,799)",0.0
+"hhinc_group_$3,500-$3,999 ($182,000-$207,999)",0.0
+agegroup_45->49,0.0
+"hhinc_group_$3,000-$3,499 ($156,000-$181,999)",0.0
+"hhinc_group_$2,000-$2,499 ($104,000-$129,999)",0.0
+relationship_Self,0.0
