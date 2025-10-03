@@ -1,0 +1,14 @@
+parameter,value
+total_samples,24199
+training_samples,19359
+test_samples,4840
+total_features,90
+numeric_features,7
+categorical_features,11
+encoded_categorical_features,83
+target_classes,4
+random_state,42
+test_size,0.2
+scaling_method,StandardScaler
+encoding_method,OneHotEncoder (drop_first=True)
+missing_values_imputed,255

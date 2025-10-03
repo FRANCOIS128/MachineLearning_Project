@@ -1,0 +1,91 @@
+feature_name,feature_index,feature_type
+hhsize,0,numeric
+totalvehs,1,numeric
+veh_per_capita,2,numeric
+triptime,3,numeric
+travtime,4,numeric
+cumdist,5,numeric
+tripno,6,numeric
+"hhinc_group_$1,250-$1,499 ($65,000-$77,999)",7,encoded_categorical
+"hhinc_group_$1,500-$1,749 ($78,000-$90,999)",8,encoded_categorical
+"hhinc_group_$1,750-$1,999 ($91,000-$103,999)",9,encoded_categorical
+"hhinc_group_$1-$149 ($1-$7,799)",10,encoded_categorical
+"hhinc_group_$150-$299 ($7,800-$15,599)",11,encoded_categorical
+"hhinc_group_$2,000-$2,499 ($104,000-$129,999)",12,encoded_categorical
+"hhinc_group_$2,500-$2,999 ($130,000-$155,999)",13,encoded_categorical
+"hhinc_group_$3,000-$3,499 ($156,000-$181,999)",14,encoded_categorical
+"hhinc_group_$3,500-$3,999 ($182,000-$207,999)",15,encoded_categorical
+"hhinc_group_$300-$399 ($15,600-$20,799)",16,encoded_categorical
+"hhinc_group_$4,000-$4,499 ($208,000-$233,999)",17,encoded_categorical
+"hhinc_group_$4,500-$4,999 ($234,000-$259,999)",18,encoded_categorical
+"hhinc_group_$400-$499 ($20,800-$25,999)",19,encoded_categorical
+"hhinc_group_$5,000-$5,999 ($260,000-$311,999)",20,encoded_categorical
+"hhinc_group_$500-$649 ($26,000-$33,799)",21,encoded_categorical
+"hhinc_group_$6,000-$7,999 ($312,000-$415,999)",22,encoded_categorical
+"hhinc_group_$650-$799 ($33,800-$41,599)",23,encoded_categorical
+"hhinc_group_$8,000 or more ($416,000 or more)",24,encoded_categorical
+"hhinc_group_$800-$999 ($41,600-$51,999)",25,encoded_categorical
+dwelltype_Separate House,26,encoded_categorical
+dwelltype_Terrace or Townhouse,27,encoded_categorical
+"dwelltype_Unit, Flat or Apartment",28,encoded_categorical
+owndwell_Being Rented,29,encoded_categorical
+owndwell_Fully Owned,30,encoded_categorical
+owndwell_Occupied Rent-Free,31,encoded_categorical
+sex_Male,32,encoded_categorical
+agegroup_10->14,33,encoded_categorical
+agegroup_15->19,34,encoded_categorical
+agegroup_20->24,35,encoded_categorical
+agegroup_25->29,36,encoded_categorical
+agegroup_30->34,37,encoded_categorical
+agegroup_35->39,38,encoded_categorical
+agegroup_40->44,39,encoded_categorical
+agegroup_45->49,40,encoded_categorical
+agegroup_5->9,41,encoded_categorical
+agegroup_50->54,42,encoded_categorical
+agegroup_55->59,43,encoded_categorical
+agegroup_60->64,44,encoded_categorical
+agegroup_65->69,45,encoded_categorical
+agegroup_70->74,46,encoded_categorical
+agegroup_75->79,47,encoded_categorical
+agegroup_80->84,48,encoded_categorical
+agegroup_85->89,49,encoded_categorical
+agegroup_90->94,50,encoded_categorical
+agegroup_95->99,51,encoded_categorical
+relationship_Grandchild,52,encoded_categorical
+relationship_Other,53,encoded_categorical
+relationship_Other relative,54,encoded_categorical
+relationship_Self,55,encoded_categorical
+relationship_Sibling,56,encoded_categorical
+relationship_Spouse,57,encoded_categorical
+relationship_Unrelated,58,encoded_categorical
+carlicence_Green Probationary Licence,59,encoded_categorical
+carlicence_Learners Permit,60,encoded_categorical
+carlicence_No Car Licence,61,encoded_categorical
+carlicence_Red Probationary Licence,62,encoded_categorical
+anywork_Not applicable,63,encoded_categorical
+anywork_Yes,64,encoded_categorical
+time_period_MorningPeak,65,encoded_categorical
+time_period_OffPeak,66,encoded_categorical
+origpurp1_At Home,67,encoded_categorical
+origpurp1_Buy Something,68,encoded_categorical
+origpurp1_Change Mode,69,encoded_categorical
+origpurp1_Education,70,encoded_categorical
+origpurp1_Other Purpose,71,encoded_categorical
+origpurp1_Personal Business,72,encoded_categorical
+origpurp1_Pick-up or Deliver Something,73,encoded_categorical
+origpurp1_Pick-up or Drop-off Someone,74,encoded_categorical
+origpurp1_Recreational,75,encoded_categorical
+origpurp1_Social,76,encoded_categorical
+origpurp1_Unknown Purpose (at start of day),77,encoded_categorical
+origpurp1_Work Related,78,encoded_categorical
+destpurp1_At Home,79,encoded_categorical
+destpurp1_Buy Something,80,encoded_categorical
+destpurp1_Change Mode,81,encoded_categorical
+destpurp1_Education,82,encoded_categorical
+destpurp1_Other Purpose,83,encoded_categorical
+destpurp1_Personal Business,84,encoded_categorical
+destpurp1_Pick-up or Deliver Something,85,encoded_categorical
+destpurp1_Pick-up or Drop-off Someone,86,encoded_categorical
+destpurp1_Recreational,87,encoded_categorical
+destpurp1_Social,88,encoded_categorical
+destpurp1_Work Related,89,encoded_categorical

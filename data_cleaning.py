@@ -343,6 +343,105 @@ print(f"   ✓ Clustering analysis (K-Means, etc.)")
 print("="*80)
 
 
+# ============================================================================
+# SAVE PREPROCESSED DATA TO CSV FILES
+# ============================================================================
+print("\n[13] Saving preprocessed data to CSV files...")
+
+# Create output directory if it doesn't exist
+import os
+output_dir = "preprocessed_data"
+if not os.path.exists(output_dir):
+    os.makedirs(output_dir)
+    print(f"   - Created directory: {output_dir}/")
+
+# 1. Save training data (scaled)
+train_df = pd.DataFrame(
+    X_train_scaled,
+    columns=X_final.columns
+)
+train_df['travel_mode'] = y_train
+train_df['travel_mode_label'] = le_target.inverse_transform(y_train)
+train_df.to_csv(f"{output_dir}/train_data_scaled.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/train_data_scaled.csv ({train_df.shape})")
+
+# 2. Save test data (scaled)
+test_df = pd.DataFrame(
+    X_test_scaled,
+    columns=X_final.columns
+)
+test_df['travel_mode'] = y_test
+test_df['travel_mode_label'] = le_target.inverse_transform(y_test)
+test_df.to_csv(f"{output_dir}/test_data_scaled.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/test_data_scaled.csv ({test_df.shape})")
+
+# 3. Save feature names
+feature_info = pd.DataFrame({
+    'feature_name': X_final.columns,
+    'feature_index': range(len(X_final.columns)),
+    'feature_type': ['numeric' if col in numeric_cols else 'encoded_categorical' 
+                     for col in X_final.columns]
+})
+feature_info.to_csv(f"{output_dir}/feature_names.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/feature_names.csv ({len(X_final.columns)} features)")
+
+# 4. Save target encoding mapping
+target_mapping = pd.DataFrame({
+    'encoded_value': range(len(le_target.classes_)),
+    'travel_mode': le_target.classes_
+})
+target_mapping.to_csv(f"{output_dir}/target_encoding.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/target_encoding.csv")
+
+# 5. Save preprocessing metadata
+metadata = {
+    'total_samples': len(X_final),
+    'training_samples': len(X_train),
+    'test_samples': len(X_test),
+    'total_features': X_final.shape[1],
+    'numeric_features': len(numeric_cols),
+    'categorical_features': len(categorical_cols),
+    'encoded_categorical_features': X_categorical_df.shape[1],
+    'target_classes': len(le_target.classes_),
+    'random_state': 42,
+    'test_size': 0.2,
+    'scaling_method': 'StandardScaler',
+    'encoding_method': 'OneHotEncoder (drop_first=True)',
+    'missing_values_imputed': missing_before
+}
+metadata_df = pd.DataFrame(list(metadata.items()), columns=['parameter', 'value'])
+metadata_df.to_csv(f"{output_dir}/preprocessing_metadata.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/preprocessing_metadata.csv")
+
+# 6. Save a summary of data distribution
+summary = pd.DataFrame({
+    'travel_mode': le_target.classes_,
+    'train_count': [np.sum(y_train == i) for i in range(len(le_target.classes_))],
+    'train_percentage': [np.sum(y_train == i) / len(y_train) * 100 for i in range(len(le_target.classes_))],
+    'test_count': [np.sum(y_test == i) for i in range(len(le_target.classes_))],
+    'test_percentage': [np.sum(y_test == i) / len(y_test) * 100 for i in range(len(le_target.classes_))]
+})
+summary.to_csv(f"{output_dir}/data_distribution.csv", index=False)
+print(f"   ✓ Saved: {output_dir}/data_distribution.csv")
+
+print("\n" + "="*80)
+print("✅ ALL DATA SAVED SUCCESSFULLY!")
+print("="*80)
+print(f"\n📁 Saved files in '{output_dir}/' directory:")
+print(f"   1. train_data_scaled.csv     - Training data (19,359 × 91)")
+print(f"   2. test_data_scaled.csv      - Test data (4,840 × 91)")
+print(f"   3. feature_names.csv         - Feature names and types")
+print(f"   4. target_encoding.csv       - Target variable encoding")
+print(f"   5. preprocessing_metadata.csv - Preprocessing parameters")
+print(f"   6. data_distribution.csv     - Class distribution summary")
+print("\n💡 Usage in next steps:")
+print("   # Load training data")
+print("   train_df = pd.read_csv('preprocessed_data/train_data_scaled.csv')")
+print("   X_train = train_df.iloc[:, :-2]  # All columns except last 2")
+print("   y_train = train_df['travel_mode']")
+print("="*80)
+
+
 
 
 
