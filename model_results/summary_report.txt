@@ -20,17 +20,11 @@ Walking: 737 (15.23%)
 
 MODEL PERFORMANCE RANKING:
 --------------------------
-4. Gradient Boosting
+3. Gradient Boosting
    Test Accuracy: 0.9473
    Precision: 0.9442
    Recall: 0.9473
    F1-Score: 0.9434
-
-2. Decision Tree
-   Test Accuracy: 0.9279
-   Precision: 0.9122
-   Recall: 0.9279
-   F1-Score: 0.9192
 
 1. Logistic Regression
    Test Accuracy: 0.9058
@@ -38,17 +32,11 @@ MODEL PERFORMANCE RANKING:
    Recall: 0.9058
    F1-Score: 0.8967
 
-3. Random Forest
+2. Random Forest
    Test Accuracy: 0.8779
    Precision: 0.8657
    Recall: 0.8779
    F1-Score: 0.8531
-
-5. Support Vector Machine
-   Test Accuracy: 0.8419
-   Precision: 0.8246
-   Recall: 0.8419
-   F1-Score: 0.8089
 
 
 BEST MODEL: Gradient Boosting

@@ -6,11 +6,12 @@ from scipy import stats
 from scipy.stats import chi2_contingency, pearsonr, spearmanr, f_oneway, kruskal
 import warnings
 import os
+from utils.print_seperate_line import seperate_line
 warnings.filterwarnings('ignore')
 
-print("="*80)
+seperate_line()
 print("SECTION 4.3: CORRELATION ANALYSIS")
-print("="*80)
+seperate_line()
 print("\nNote: Correlation does not imply causation.")
 print("We acknowledge potential confounding variables, spurious correlations,")
 print("and data biases when interpreting results.\n")
@@ -654,9 +655,10 @@ with open(f"{results_dir}/correlation_summary_report.txt", 'w') as f:
 
 print(summary_report)
 
-print("\n" + "="*80)
+print("\n")
+seperate_line()
 print("SECTION 4.3 COMPLETED SUCCESSFULLY!")
-print("="*80)
+seperate_line()
 print(f"\nAll correlation analysis results have been saved to '{results_dir}/'")
 print("Remember: Correlation ≠ Causation. Interpret results with caution.")
 

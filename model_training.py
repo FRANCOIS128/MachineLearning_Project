@@ -1,29 +1,30 @@
+#不选择SVM和Decision Tree的原因是,
+#1. SVM在处理高维数据时，计算复杂度较高，训练时间较长
+#2. Decision Tree在处理高维数据时，容易过拟合，训练时间较长
+#3. SVM和Decision Tree的性能在本次数据集上表现不如其他模型
+
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
-from sklearn.svm import SVC
 from sklearn.metrics import (
     accuracy_score, 
     precision_score, 
     recall_score, 
     f1_score,
     classification_report,
-    confusion_matrix,
-    roc_auc_score,
-    roc_curve
+    confusion_matrix
 )
-from sklearn.preprocessing import label_binarize
 import warnings
 import os
+from utils.print_seperate_line import seperate_line
 warnings.filterwarnings('ignore')
 
-print("="*80)
+seperate_line()
 print("SECTION 4.3: MODEL TRAINING AND EVALUATION")
-print("="*80)
+seperate_line()
 
 # ============================================================================
 # STEP 1: LOAD PREPROCESSED DATA
@@ -36,6 +37,7 @@ feature_names_df = pd.read_csv("preprocessed_data/feature_names.csv")
 target_encoding = pd.read_csv("preprocessed_data/target_encoding.csv")
 
 # Separate features and target
+# X是我们的各个特征比如收入，出行时间等，y是我们的目标变量出行方式
 feature_cols = feature_names_df['feature_name'].tolist()
 X_train = train_data[feature_cols].values
 y_train = train_data['travel_mode'].values
@@ -43,8 +45,10 @@ X_test = test_data[feature_cols].values
 y_test = test_data['travel_mode'].values
 
 # Get class names for reporting
+# 拿到目标变量的类别->class_names = ['Car', 'Public Transport', 'Walk', 'Cycle']
 class_names = target_encoding['travel_mode'].tolist()
 
+# 打印训练样本数，测试样本数，特征数，目标变量类别
 print(f"   Training samples: {len(X_train)}")
 print(f"   Test samples: {len(X_test)}")
 print(f"   Number of features: {len(feature_cols)}")
@@ -59,35 +63,37 @@ print("\n[2/6] Training multiple classification models...")
 # Define models with appropriate parameters
 models = {
     'Logistic Regression': LogisticRegression(
+        # 迭代次数上限 防止收敛太慢
         max_iter=1000, 
+        # 多分类 不只是二分类
         multi_class='multinomial', 
+        # 随机种子 保证结果可重复
         random_state=42,
+        # 优化器, 一种数值优化算法 适合多分类
         solver='lbfgs'
     ),
-    'Decision Tree': DecisionTreeClassifier(
-        max_depth=15, 
-        min_samples_split=50,
-        min_samples_leaf=20,
-        random_state=42
-    ),
     'Random Forest': RandomForestClassifier(
+        # 森林中决策树的数量
         n_estimators=100, 
+        # 决策树的最大深度
         max_depth=15,
+        # 决策树最小样本分割数
         min_samples_split=50,
+        # 决策树最小叶子节点数
         min_samples_leaf=20,
+        # 随机种子 保证结果可重复
         random_state=42,
+        # 并行计算 使用所有核心
         n_jobs=-1
     ),
     'Gradient Boosting': GradientBoostingClassifier(
+        # 森林中决策树的数量
         n_estimators=100,
+        # 决策树的最大深度
         max_depth=5,
+        # 学习率
         learning_rate=0.1,
-        random_state=42
-    ),
-    'Support Vector Machine': SVC(
-        kernel='rbf',
-        C=1.0,
-        probability=True,
+        # 随机种子 保证结果可重复
         random_state=42
     )
 }
@@ -99,30 +105,25 @@ training_results = []
 for name, model in models.items():
     print(f"\n   Training {name}...")
     model.fit(X_train, y_train)
+    # 训练完把模型保存到trained_models字典中
     trained_models[name] = model
     
     # Make predictions
-    y_pred_train = model.predict(X_train)
     y_pred_test = model.predict(X_test)
     
-    # Calculate metrics
-    train_accuracy = accuracy_score(y_train, y_pred_train)
+    # Calculate metrics 
     test_accuracy = accuracy_score(y_test, y_pred_test)
-    
-    # Weighted metrics (appropriate for imbalanced classes)
     precision = precision_score(y_test, y_pred_test, average='weighted', zero_division=0)
     recall = recall_score(y_test, y_pred_test, average='weighted', zero_division=0)
     f1 = f1_score(y_test, y_pred_test, average='weighted', zero_division=0)
     
-    print(f"      Train Accuracy: {train_accuracy:.4f}")
-    print(f"      Test Accuracy:  {test_accuracy:.4f}")
+    print(f"      Accuracy:  {test_accuracy:.4f}")
     print(f"      Test Precision: {precision:.4f}")
     print(f"      Test Recall:    {recall:.4f}")
     print(f"      Test F1-Score:  {f1:.4f}")
     
     training_results.append({
         'Model': name,
-        'Train_Accuracy': train_accuracy,
         'Test_Accuracy': test_accuracy,
         'Precision': precision,
         'Recall': recall,
@@ -136,11 +137,12 @@ for name, model in models.items():
 print("\n[3/6] Generating detailed evaluation reports...")
 
 # Create results directory
+# 我们的结果文件夹 如果没有则创建
 results_dir = "model_results"
 if not os.path.exists(results_dir):
     os.makedirs(results_dir)
 
-# Save model comparison
+# Save model comparison 保存模型对比结果
 results_df = pd.DataFrame(training_results)
 results_df = results_df.sort_values('Test_Accuracy', ascending=False)
 results_df.to_csv(f"{results_dir}/model_comparison.csv", index=False)
@@ -197,15 +199,7 @@ gb_importance = pd.DataFrame({
 feature_importance_results['Gradient Boosting'] = gb_importance
 gb_importance.to_csv(f"{results_dir}/gradient_boosting_feature_importance.csv", index=False)
 
-# Decision Tree feature importance
-dt_model = trained_models['Decision Tree']
-dt_importance = pd.DataFrame({
-    'feature': feature_cols,
-    'importance': dt_model.feature_importances_
-}).sort_values('importance', ascending=False)
-
-feature_importance_results['Decision Tree'] = dt_importance
-dt_importance.to_csv(f"{results_dir}/decision_tree_feature_importance.csv", index=False)
+# Remove Decision Tree feature importance (only RF, GB, LR)
 
 # Logistic Regression coefficients (for most influential features)
 lr_model = trained_models['Logistic Regression']
@@ -235,7 +229,7 @@ print("\n[5/6] Creating visualizations...")
 plt.style.use('seaborn-v0_8-darkgrid')
 sns.set_palette("husl")
 
-# 1. Model Comparison Bar Chart
+# 1. Model Comparison Charts (2 rows x 2 cols)
 fig, axes = plt.subplots(2, 2, figsize=(15, 10))
 fig.suptitle('Model Performance Comparison', fontsize=16, fontweight='bold')
 
@@ -247,7 +241,7 @@ ax1.set_xlabel('Accuracy')
 ax1.set_title('Test Accuracy by Model')
 ax1.set_xlim([0, 1])
 for i, v in enumerate(models_sorted['Test_Accuracy']):
-    ax1.text(v + 0.01, i, f'{v:.3f}', va='center')
+    ax1.text(min(v + 0.01, 0.98), i, f'{v:.3f}', va='center')
 
 # Precision-Recall-F1 comparison
 ax2 = axes[0, 1]
@@ -315,7 +309,7 @@ plt.savefig(f"{results_dir}/confusion_matrix_best_model.png", dpi=300, bbox_inch
 print(f"   Saved: {results_dir}/confusion_matrix_best_model.png")
 plt.close()
 
-# 3. Feature Importance Comparison Across Models
+# 3. Feature Importance Comparison Across Models (RF, GB, LR)
 fig, ax = plt.subplots(figsize=(12, 8))
 
 # Get top 20 features from Random Forest
@@ -497,9 +491,10 @@ with open(f"{results_dir}/summary_report.txt", 'w') as f:
 
 print(summary_report)
 
-print("\n" + "="*80)
+print("\n")
+seperate_line()
 print("SECTION 4.3 COMPLETED SUCCESSFULLY!")
-print("="*80)
+seperate_line()
 print(f"\nAll results have been saved to the '{results_dir}/' directory.")
 print("You can now proceed with analysis and interpretation for your report.")
 

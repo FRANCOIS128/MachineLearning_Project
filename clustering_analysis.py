@@ -9,11 +9,12 @@ from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_har
 from scipy.cluster.hierarchy import dendrogram, linkage
 import warnings
 import os
+from utils.print_seperate_line import seperate_line
 warnings.filterwarnings('ignore')
 
-print("="*80)
+seperate_line()
 print("SECTION 4.5: DATA CLUSTERING & PROFILING")
-print("="*80)
+seperate_line()
 print("\nGoal: Identify distinct groups of travellers with similar travel behaviours")
 print("      and uncover hidden patterns in travel data.\n")
 
@@ -82,9 +83,10 @@ print(f"   Unique households: {full_data['hhid'].nunique()}")
 # ============================================================================
 # PART A: TRAVELER PROFILE CLUSTERING (PERSON-LEVEL)
 # ============================================================================
-print("\n" + "="*80)
+print("\n")
+seperate_line()
 print("PART A: TRAVELER PROFILE CLUSTERING")
-print("="*80)
+seperate_line()
 print("\nClustering individuals based on demographics, household characteristics,")
 print("and travel behavior patterns.\n")
 
@@ -234,9 +236,10 @@ for cluster_id, label in cluster_labels.items():
 # ============================================================================
 # PART B: TRIP PATTERN CLUSTERING (TRIP-LEVEL)
 # ============================================================================
-print("\n" + "="*80)
+print("\n")
+seperate_line()
 print("PART B: TRIP PATTERN CLUSTERING")
-print("="*80)
+seperate_line()
 print("\nClustering individual trips based on distance, duration, and mode")
 print("to uncover distinct travel patterns.\n")
 
@@ -671,9 +674,10 @@ with open(f"{results_dir}/clustering_summary_report.txt", 'w') as f:
 
 print(summary_report)
 
-print("\n" + "="*80)
+print("\n")
+seperate_line()
 print("SECTION 4.5 COMPLETED SUCCESSFULLY!")
-print("="*80)
+seperate_line()
 print(f"\nAll clustering results saved to '{results_dir}/' directory.")
 print("\nKey Findings:")
 print(f"  - Identified {optimal_k_person} distinct traveler profiles")

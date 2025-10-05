@@ -4,11 +4,20 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder, OneHotEncoder
 import warnings
 warnings.filterwarnings('ignore')
+from utils.print_seperate_line import seperate_line
+
+seperate_line()
+print("SECTION 4.2: DATA CLEANING & PREPROCESSING")
+seperate_line()
 
 # Load datasets from the correct directory
+print("[1/6] Loading datasets...")
 households = pd.read_csv("datasets/household_vista_2023_2024.csv")
 persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
 trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
+print(f"   households: {households.shape}")
+print(f"   persons:    {persons.shape}")
+print(f"   trips:      {trips.shape}")
 
 # clean the name format, more clearly
 def clean_columns(df):
@@ -18,6 +27,7 @@ def clean_columns(df):
 households = clean_columns(households)
 persons = clean_columns(persons)
 trips = clean_columns(trips)
+print("[2/6] Standardized column names.")
 
 # to avoid start with 0 and turn them into strings
 id_cols = ["hhid", "personid", "tripid"]  
@@ -28,6 +38,7 @@ for df in [households, persons, trips]:
 
 persons_households = persons.merge(households, on="hhid", how="left")
 full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
+print(f"[3/6] Merged dataset shape: {full_data.shape}")
 
 
 # put linkmode classified into four major models
@@ -53,6 +64,8 @@ full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
 
 # Filter to keep only main 4 categories
 full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
+print("   Filtered to 4 travel modes: Car, Public Transport, Walking, Cycling")
+print(f"   Remaining rows: {len(full_data)}")
 
 # Create vehicles per capita feature
 # If it approaches zero, it is more likely to rely on public transportation and walking
@@ -72,6 +85,7 @@ def categorize_time(hour):
         
 if "starthour" in full_data.columns:
     full_data["time_period"] = full_data["starthour"].apply(categorize_time)
+print("[4/6] Engineered features: veh_per_capita, time_period (if available)")
 
 
 target = "travel_mode"
@@ -118,6 +132,8 @@ feature_cols = [col for col in feature_cols if col in full_data.columns]
 # Create feature matrix and target vector
 X = full_data[feature_cols].copy()
 y = full_data[target].copy()
+print(f"   Selected features: {len(feature_cols)}")
+print(f"   Initial X shape: {X.shape}; y length: {len(y)}")
 
 
 # ============================================================================
@@ -143,6 +159,7 @@ categorical_cols = [col for col in categorical_feature_names if col in X.columns
 
 # Check missing values before imputation
 missing_before = X.isnull().sum().sum()
+print(f"[5/6] Missing values before imputation: {int(missing_before)}")
 
 # Ensure numeric columns are actually numeric type
 for col in numeric_cols:
@@ -163,6 +180,8 @@ for col in categorical_cols:
 # Convert all categorical columns to string type for consistent encoding
 for col in categorical_cols:
     X[col] = X[col].astype(str)
+missing_after = X.isnull().sum().sum()
+print(f"   Missing values after imputation:  {int(missing_after)}")
 
 
 # ============================================================================
@@ -188,10 +207,13 @@ X_categorical_df = pd.DataFrame(
 # Combine numeric and encoded categorical features
 X_final = pd.concat([X[numeric_cols].reset_index(drop=True), 
                      X_categorical_df.reset_index(drop=True)], axis=1)
+print(f"   Encoded categorical features: {X_categorical_df.shape[1]}")
+print(f"   Final feature matrix shape: {X_final.shape}")
 
 # Encode target variable using LabelEncoder (this is standard for classification targets)
 le_target = LabelEncoder()
 y_encoded = le_target.fit_transform(y)
+print(f"   Target classes: {list(le_target.classes_)}")
 
 
 # ============================================================================
@@ -201,6 +223,7 @@ y_encoded = le_target.fit_transform(y)
 X_train, X_test, y_train, y_test = train_test_split(
     X_final, y_encoded, test_size=0.2, random_state=42, stratify=y_encoded
 )
+print(f"[6/6] Train/Test split — Train: {X_train.shape[0]}, Test: {X_test.shape[0]}")
 
 
 # ============================================================================
@@ -210,6 +233,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
+print("   Applied StandardScaler to features.")
 
 
 # ============================================================================
@@ -221,6 +245,7 @@ import os
 output_dir = "preprocessed_data"
 if not os.path.exists(output_dir):
     os.makedirs(output_dir)
+print(f"   Output directory: '{output_dir}'")
 
 # 1. Save training data (scaled)
 train_df = pd.DataFrame(
@@ -284,6 +309,10 @@ summary = pd.DataFrame({
     'test_percentage': [np.sum(y_test == i) / len(y_test) * 100 for i in range(len(le_target.classes_))]
 })
 summary.to_csv(f"{output_dir}/data_distribution.csv", index=False)
+
+seperate_line()
+print("DATA CLEANING & PREPROCESSING COMPLETED SUCCESSFULLY!")
+seperate_line()
 
 
 
