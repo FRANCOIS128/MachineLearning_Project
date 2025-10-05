@@ -70,34 +70,6 @@ Walking:
    Support: 737
 
 
-TOP 10 MOST INFLUENTIAL FEATURES (Random Forest):
---------------------------------------------------
-cumdist: 0.4831
-triptime: 0.1305
-travtime: 0.1124
-veh_per_capita: 0.0380
-totalvehs: 0.0323
-origpurp1_Recreational: 0.0166
-destpurp1_Recreational: 0.0164
-dwelltype_Separate House: 0.0145
-origpurp1_Education: 0.0116
-hhsize: 0.0086
-
-
-TOP 10 MOST INFLUENTIAL FEATURES (Gradient Boosting):
-------------------------------------------------------
-cumdist: 0.5297
-travtime: 0.2193
-triptime: 0.1418
-veh_per_capita: 0.0113
-origpurp1_Education: 0.0063
-destpurp1_Education: 0.0058
-totalvehs: 0.0050
-carlicence_Learners Permit: 0.0043
-tripno: 0.0043
-hhsize: 0.0037
-
-
 KEY INSIGHTS:
 -------------
 1. Best performing model: Gradient Boosting with 94.73% accuracy

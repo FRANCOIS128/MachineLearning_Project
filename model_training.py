@@ -144,6 +144,7 @@ if not os.path.exists(results_dir):
 
 # Save model comparison 保存模型对比结果
 results_df = pd.DataFrame(training_results)
+# 把结果按测试集准确率排序 保存成csv
 results_df = results_df.sort_values('Test_Accuracy', ascending=False)
 results_df.to_csv(f"{results_dir}/model_comparison.csv", index=False)
 
@@ -152,20 +153,24 @@ print(results_df.to_string(index=False))
 
 # Generate detailed classification reports for each model
 for name, model in trained_models.items():
+    # 例子 y_test = [0, 2, 1, 0, 3, 2, ...]   # 真实出行方式
+    # y_pred = [0, 2, 1, 1, 3, 2, ...]   # 模型预测结果
     y_pred = model.predict(X_test)
     
-    # Classification report
+    # Classification report 同时运行了accuracy, precision, recall, f1-score
     report = classification_report(y_test, y_pred, 
                                    target_names=class_names, 
                                    output_dict=True)
     report_df = pd.DataFrame(report).transpose()
+    # 保存成csv
     report_df.to_csv(f"{results_dir}/{name.replace(' ', '_').lower()}_classification_report.csv")
     
-    # Confusion matrix
+    # Confusion matrix 对角线越高 → 模型预测越准确 非对角线上的值 → 模型预测错误。
     cm = confusion_matrix(y_test, y_pred)
     cm_df = pd.DataFrame(cm, 
                          index=[f"True_{c}" for c in class_names],
                          columns=[f"Pred_{c}" for c in class_names])
+    # 保存成csv
     cm_df.to_csv(f"{results_dir}/{name.replace(' ', '_').lower()}_confusion_matrix.csv")
 
 print(f"   Detailed reports saved to '{results_dir}/' directory")
@@ -175,11 +180,12 @@ print(f"   Detailed reports saved to '{results_dir}/' directory")
 # STEP 4: FEATURE IMPORTANCE ANALYSIS
 # ============================================================================
 print("\n[4/6] Analyzing feature importance...")
-
+# 找哪些变量最能影响模型预测
 # Get feature importance from tree-based models
 feature_importance_results = {}
 
 # Random Forest feature importance
+# feature_importances_是训练完自带的属性
 rf_model = trained_models['Random Forest']
 rf_importance = pd.DataFrame({
     'feature': feature_cols,
@@ -199,11 +205,11 @@ gb_importance = pd.DataFrame({
 feature_importance_results['Gradient Boosting'] = gb_importance
 gb_importance.to_csv(f"{results_dir}/gradient_boosting_feature_importance.csv", index=False)
 
-# Remove Decision Tree feature importance (only RF, GB, LR)
-
 # Logistic Regression coefficients (for most influential features)
+# 用回归系数来衡量影响力
 lr_model = trained_models['Logistic Regression']
-# Average absolute coefficients across all classes
+# Average absolute coefficients across all classes 只看影响力，不看正负相关
+# 对每一列求平均值 比如age对car walk bus各自的影响力平均值
 lr_coef_avg = np.abs(lr_model.coef_).mean(axis=0)
 lr_importance = pd.DataFrame({
     'feature': feature_cols,
@@ -436,24 +442,6 @@ for class_name in class_names:
 
 summary_report += f"""
 
-TOP 10 MOST INFLUENTIAL FEATURES (Random Forest):
---------------------------------------------------
-"""
-
-for idx, row in rf_importance.head(10).iterrows():
-    summary_report += f"{row['feature']}: {row['importance']:.4f}\n"
-
-summary_report += f"""
-
-TOP 10 MOST INFLUENTIAL FEATURES (Gradient Boosting):
-------------------------------------------------------
-"""
-
-for idx, row in gb_importance.head(10).iterrows():
-    summary_report += f"{row['feature']}: {row['importance']:.4f}\n"
-
-summary_report += f"""
-
 KEY INSIGHTS:
 -------------
 1. Best performing model: {best_model_name} with {results_df.iloc[0]['Test_Accuracy']:.2%} accuracy
@@ -496,5 +484,4 @@ seperate_line()
 print("SECTION 4.3 COMPLETED SUCCESSFULLY!")
 seperate_line()
 print(f"\nAll results have been saved to the '{results_dir}/' directory.")
-print("You can now proceed with analysis and interpretation for your report.")
 
