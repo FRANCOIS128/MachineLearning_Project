@@ -12,9 +12,18 @@ seperate_line()
 
 # Load datasets from the correct directory
 print("[1/6] Loading datasets...")
-households = pd.read_csv("datasets/household_vista_2023_2024.csv")
-persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
-trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
+households = pd.read_csv(
+    "datasets/household_vista_2023_2024.csv",
+    dtype={"hhid": "string"}
+)
+persons = pd.read_csv(
+    "datasets/person_vista_2023_2024.csv",
+    dtype={"hhid": "string", "persid": "string"}
+)
+trips = pd.read_csv(
+    "datasets/trips_vista_2023_2024.csv",
+    dtype={"hhid": "string", "persid": "string", "tripid": "string"}
+)
 print(f"   households: {households.shape}")
 print(f"   persons:    {persons.shape}")
 print(f"   trips:      {trips.shape}")
@@ -28,13 +37,6 @@ households = clean_columns(households)
 persons = clean_columns(persons)
 trips = clean_columns(trips)
 print("[2/6] Standardized column names.")
-
-# to avoid start with 0 and turn them into strings
-id_cols = ["hhid", "personid", "tripid"]  
-for df in [households, persons, trips]:
-    for col in df.columns:
-        if "id" in col.lower():
-            df[col] = df[col].astype(str)
 
 persons_households = persons.merge(households, on="hhid", how="left")
 full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
