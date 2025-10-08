@@ -7,6 +7,10 @@ from scipy.stats import chi2_contingency, pearsonr, spearmanr, f_oneway, kruskal
 import warnings
 import os
 from utils.print_seperate_line import seperate_line
+from utils.features import categorize_mode, categorize_time, add_vehicle_per_capita
+from utils.data import clean_columns, ensure_numeric
+from utils.io import ensure_dir
+from utils.aggregations import add_trip_count
 warnings.filterwarnings('ignore')
 
 seperate_line()
@@ -21,79 +25,63 @@ print("and data biases when interpreting results.\n")
 # ============================================================================
 print("\n[1/7] Loading data...")
 
-# Load original datasets to access non-encoded categorical variables
-households = pd.read_csv("datasets/household_vista_2023_2024.csv")
-persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
-trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
+# read clean merged dataset from preprocessing; fallback to raw merge
+clean_path = "preprocessed_data/clean_full_data.csv"
+if os.path.exists(clean_path):
+    full_data = pd.read_csv(clean_path)
+    print(f"   Loaded clean dataset: {clean_path} (shape={full_data.shape})")
+else:
+    print("   Clean dataset not found; falling back to raw merge.")
+    households = pd.read_csv("datasets/household_vista_2023_2024.csv")
+    persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
+    trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
 
-# Clean column names
-def clean_columns(df):
-    df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
-    return df
+    households = clean_columns(households)
+    persons = clean_columns(persons)
+    trips = clean_columns(trips)
 
-households = clean_columns(households)
-persons = clean_columns(persons)
-trips = clean_columns(trips)
+    persons_households = persons.merge(households, on="hhid", how="left")
+    full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
+    
+    full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
+    full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
+    
+    full_data = add_vehicle_per_capita(full_data)
+    
+    if "starthour" in full_data.columns:
+        full_data["time_period"] = full_data["starthour"].apply(categorize_time)
+    
+    full_data = add_trip_count(full_data, id_col='persid', out_col='trip_count')
+    
+    numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 
+                       'travtime', 'cumdist', 'tripno', 'trip_count', 'starthour']
+    full_data = ensure_numeric(full_data, numeric_columns)
 
-# Merge datasets
-persons_households = persons.merge(households, on="hhid", how="left")
-full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
+# If loaded from clean_full_data.csv, ensure derived features exist
+if "travel_mode" not in full_data.columns:
+    full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
+    full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
 
-# Create travel mode categories
-def categorize_mode(mode):
-    if pd.isna(mode):
-        return "Other"
-    mode = str(mode).lower()
-    if "vehicle" in mode or "car" in mode:
-        return "Car"
-    elif any(x in mode for x in ["train", "tram", "bus", "public"]):
-        return "Public Transport"
-    elif "walk" in mode or "pedestrian" in mode:
-        return "Walking"
-    elif "bicycle" in mode or "bike" in mode or "cycling" in mode:
-        return "Cycling"
-    else:
-        return "Other"
+if "veh_per_capita" not in full_data.columns:
+    full_data = add_vehicle_per_capita(full_data)
 
-full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
-full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
+if "time_period" not in full_data.columns:
+    if "starthour" in full_data.columns:
+        full_data["time_period"] = full_data["starthour"].apply(categorize_time)
 
-# Create derived features
-if "hhsize" in full_data.columns and "totalvehs" in full_data.columns:
-    full_data["veh_per_capita"] = full_data["totalvehs"] / full_data["hhsize"].replace(0, 1)
+if "trip_count" not in full_data.columns:
+    full_data = add_trip_count(full_data, id_col='persid', out_col='trip_count')
 
-# Create time period feature
-def categorize_time(hour):
-    if pd.isna(hour):
-        return "OffPeak"
-    if 6 <= hour <= 9:
-        return "MorningPeak"
-    elif 16 <= hour <= 19:
-        return "EveningPeak"
-    else:
-        return "OffPeak"
-        
-if "starthour" in full_data.columns:
-    full_data["time_period"] = full_data["starthour"].apply(categorize_time)
-
-# Count trips per person (travel frequency)
-trip_counts = full_data.groupby('persid').size().reset_index(name='trip_count')
-full_data = full_data.merge(trip_counts, on='persid', how='left')
-
-# Convert numeric columns to proper types
+# Ensure numeric types
 numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 
                    'travtime', 'cumdist', 'tripno', 'trip_count', 'starthour']
-for col in numeric_columns:
-    if col in full_data.columns:
-        full_data[col] = pd.to_numeric(full_data[col], errors='coerce')
+full_data = ensure_numeric(full_data, numeric_columns)
 
 print(f"   Total records: {len(full_data)}")
 print(f"   Columns available: {len(full_data.columns)}")
 
 # Create results directory
-results_dir = "correlation_results"
-if not os.path.exists(results_dir):
-    os.makedirs(results_dir)
+results_dir = ensure_dir("correlation_results")
 
 # ============================================================================
 # STEP 2: NUMERIC VARIABLE CORRELATIONS

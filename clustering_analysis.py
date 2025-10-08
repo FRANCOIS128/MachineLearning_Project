@@ -10,6 +10,9 @@ from scipy.cluster.hierarchy import dendrogram, linkage
 import warnings
 import os
 from utils.print_seperate_line import seperate_line
+from utils.features import categorize_mode, add_vehicle_per_capita
+from utils.data import clean_columns, ensure_numeric
+from utils.io import ensure_dir
 warnings.filterwarnings('ignore')
 
 seperate_line()
@@ -28,11 +31,6 @@ households = pd.read_csv("datasets/household_vista_2023_2024.csv")
 persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
 trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
 
-# Clean column names
-def clean_columns(df):
-    df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
-    return df
-
 households = clean_columns(households)
 persons = clean_columns(persons)
 trips = clean_columns(trips)
@@ -41,40 +39,19 @@ trips = clean_columns(trips)
 persons_households = persons.merge(households, on="hhid", how="left")
 full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
 
-# Create travel mode categories
-def categorize_mode(mode):
-    if pd.isna(mode):
-        return "Other"
-    mode = str(mode).lower()
-    if "vehicle" in mode or "car" in mode:
-        return "Car"
-    elif any(x in mode for x in ["train", "tram", "bus", "public"]):
-        return "Public Transport"
-    elif "walk" in mode or "pedestrian" in mode:
-        return "Walking"
-    elif "bicycle" in mode or "bike" in mode or "cycling" in mode:
-        return "Cycling"
-    else:
-        return "Other"
-
 full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
 full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
 
 # Create derived features
-if "hhsize" in full_data.columns and "totalvehs" in full_data.columns:
-    full_data["veh_per_capita"] = full_data["totalvehs"] / full_data["hhsize"].replace(0, 1)
+full_data = add_vehicle_per_capita(full_data)
 
 # Convert numeric columns
 numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 
                    'travtime', 'cumdist', 'tripno']
-for col in numeric_columns:
-    if col in full_data.columns:
-        full_data[col] = pd.to_numeric(full_data[col], errors='coerce')
+full_data = ensure_numeric(full_data, numeric_columns)
 
 # Create results directory
-results_dir = "clustering_results"
-if not os.path.exists(results_dir):
-    os.makedirs(results_dir)
+results_dir = ensure_dir("clustering_results")
 
 print(f"   Total trips: {len(full_data)}")
 print(f"   Unique persons: {full_data['persid'].nunique()}")

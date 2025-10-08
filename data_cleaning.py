@@ -5,6 +5,8 @@ from sklearn.preprocessing import StandardScaler, LabelEncoder, OneHotEncoder
 import warnings
 warnings.filterwarnings('ignore')
 from utils.print_seperate_line import seperate_line
+from utils.features import categorize_mode, categorize_time, add_vehicle_per_capita
+from utils.data import clean_columns
 
 seperate_line()
 print("SECTION 4.2: DATA CLEANING & PREPROCESSING")
@@ -28,11 +30,6 @@ print(f"   households: {households.shape}")
 print(f"   persons:    {persons.shape}")
 print(f"   trips:      {trips.shape}")
 
-# clean the name format, more clearly
-def clean_columns(df):
-    df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
-    return df
-
 households = clean_columns(households)
 persons = clean_columns(persons)
 trips = clean_columns(trips)
@@ -42,26 +39,6 @@ persons_households = persons.merge(households, on="hhid", how="left")
 full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
 print(f"[3/6] Merged dataset shape: {full_data.shape}")
 
-
-# put linkmode classified into four major models
-def categorize_mode(mode):
-    if pd.isna(mode):
-        return "Other"
-    mode = str(mode).lower()
-
-
-    if "vehicle" in mode or "car" in mode:
-        return "Car"
-    elif any(x in mode for x in ["train", "tram", "bus", "public"]):
-        return "Public Transport"
-    elif "walk" in mode or "pedestrian" in mode:
-        return "Walking"
-    elif "bicycle" in mode or "bike" in mode or "cycling" in mode:
-        return "Cycling"
-    else:
-        return "Other"
-
-
 full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
 
 # Filter to keep only main 4 categories
@@ -70,21 +47,9 @@ print("   Filtered to 4 travel modes: Car, Public Transport, Walking, Cycling")
 print(f"   Remaining rows: {len(full_data)}")
 
 # Create vehicles per capita feature
-# If it approaches zero, it is more likely to rely on public transportation and walking
-if "hhsize" in full_data.columns and "totalvehs" in full_data.columns:
-    full_data["veh_per_capita"] = full_data["totalvehs"] / full_data["hhsize"].replace(0, 1)  # Avoid division by zero
+full_data = add_vehicle_per_capita(full_data)
 
 # Create travel time period feature
-def categorize_time(hour):
-    if pd.isna(hour):
-        return "OffPeak"  # Changed from "Other" to "OffPeak" for consistency
-    if 6 <= hour <= 9:
-        return "MorningPeak"
-    elif 16 <= hour <= 19:
-        return "EveningPeak"
-    else:
-        return "OffPeak"
-        
 if "starthour" in full_data.columns:
     full_data["time_period"] = full_data["starthour"].apply(categorize_time)
 print("[4/6] Engineered features: veh_per_capita, time_period (if available)")
@@ -219,7 +184,7 @@ print(f"   Target classes: {list(le_target.classes_)}")
 
 
 # ============================================================================
-# CRITICAL: TRAIN-TEST SPLIT (Section 4.2 requirement)
+# CRITICAL: TRAIN-TEST SPLIT
 # ============================================================================
 
 X_train, X_test, y_train, y_test = train_test_split(
@@ -229,9 +194,10 @@ print(f"[6/6] Train/Test split — Train: {X_train.shape[0]}, Test: {X_test.shap
 
 
 # ============================================================================
-# CRITICAL: FEATURE SCALING (Section 4.2 requirement)
+# CRITICAL: FEATURE SCALING
 # ============================================================================
 
+# To prevent a leakage of information
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
@@ -243,11 +209,15 @@ print("   Applied StandardScaler to features.")
 # ============================================================================
 
 # Create output directory if it doesn't exist
-import os
-output_dir = "preprocessed_data"
-if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
+from utils.io import ensure_dir
+output_dir = ensure_dir("preprocessed_data")
 print(f"   Output directory: '{output_dir}'")
+
+# Save a clean merged dataset for EDA (before encoding/split/scale)
+clean_base_cols = feature_cols + [target]
+clean_full_data = full_data[clean_base_cols].copy()
+clean_full_data.to_csv(f"{output_dir}/clean_full_data.csv", index=False)
+print(f"   Saved clean merged dataset for EDA: {output_dir}/clean_full_data.csv")
 
 # 1. Save training data (scaled)
 train_df = pd.DataFrame(
