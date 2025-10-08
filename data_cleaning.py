@@ -214,7 +214,8 @@ output_dir = ensure_dir("preprocessed_data")
 print(f"   Output directory: '{output_dir}'")
 
 # Save a clean merged dataset for EDA (before encoding/split/scale)
-clean_base_cols = feature_cols + [target]
+id_cols_for_eda = [col for col in ["persid", "hhid", "tripid"] if col in full_data.columns]
+clean_base_cols = id_cols_for_eda + feature_cols + [target]
 clean_full_data = full_data[clean_base_cols].copy()
 clean_full_data.to_csv(f"{output_dir}/clean_full_data.csv", index=False)
 print(f"   Saved clean merged dataset for EDA: {output_dir}/clean_full_data.csv")

@@ -51,7 +51,8 @@ else:
     if "starthour" in full_data.columns:
         full_data["time_period"] = full_data["starthour"].apply(categorize_time)
     
-    full_data = add_trip_count(full_data, id_col='persid', out_col='trip_count')
+    if 'persid' in full_data.columns:
+        full_data = add_trip_count(full_data, id_col='persid', out_col='trip_count')
     
     numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 
                        'travtime', 'cumdist', 'tripno', 'trip_count', 'starthour']
@@ -69,7 +70,7 @@ if "time_period" not in full_data.columns:
     if "starthour" in full_data.columns:
         full_data["time_period"] = full_data["starthour"].apply(categorize_time)
 
-if "trip_count" not in full_data.columns:
+if "trip_count" not in full_data.columns and 'persid' in full_data.columns:
     full_data = add_trip_count(full_data, id_col='persid', out_col='trip_count')
 
 # Ensure numeric types
