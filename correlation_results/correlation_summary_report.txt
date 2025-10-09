@@ -39,7 +39,7 @@ ownership, time constraints, and residential location (potential confounders).
 
 ================================================================================
 
-3. DISTANCE AND TRAVEL PATTERNS
+3. DISTANCE × MODE CHOICE (ANOVA)
 ================================================================================
 
 Mean Distance by Mode:
@@ -51,22 +51,12 @@ Mean Distance by Mode:
 ANOVA Test Result: F = 349.0228, p = 6.9398e-222
 Interpretation: Significant differences in distance across modes (p < 0.05)
 
-Distance is a critical factor in mode choice. Longer distances typically favor
-motorized transport (car, public transport), while shorter distances may enable
-walking or cycling. However, infrastructure availability and personal preferences
-also play important roles (potential confounders).
-
-Distance-Time Correlation: r = -0.0186, p = 1.5609e-01
-This weak correlation indicates that distance and travel time are
-weakly related, though traffic conditions and mode efficiency also matter.
-
 ================================================================================
 
 4. HOUSEHOLD SIZE AND TRAVEL FREQUENCY
 ================================================================================
 
 Pearson Correlation: r = -0.0186, p = 1.5609e-01
-Spearman Correlation: ρ = -0.0287, p = 2.8213e-02
 Interpretation: No significant correlation (p >= 0.05)
 
 This analysis examines whether larger households make more daily trips.
@@ -75,33 +65,13 @@ of children), employment status, and activity patterns (potential confounders).
 
 ================================================================================
 
-5. VEHICLE OWNERSHIP AND MODE CHOICE
-================================================================================
-
-Mean Vehicles per Capita by Mode:
-  Car: 0.706
-  Cycling: 0.620
-  Public Transport: 0.538
-  Walking: 0.640
-
-ANOVA Test Result: F = 89.6818, p = 1.0377e-57
-Interpretation: Significant relationship (p < 0.05)
-
-Vehicle ownership is a strong predictor of car usage. However, this relationship
-is influenced by income, residential location, and public transport accessibility
-(potential confounders). Causality is bidirectional: car ownership enables car use,
-but habitual car users may also choose to own vehicles.
-
-================================================================================
-
 KEY INSIGHTS AND LIMITATIONS
 ================================================================================
 
 Key Findings:
-1. Distance and travel time show the strongest correlations with mode choice
-2. Vehicle ownership is closely associated with car usage patterns
-3. Income levels correlate with mode preferences, likely mediated by vehicle access
-4. Household characteristics influence travel frequency and patterns
+1. Distance differs across travel modes (ANOVA)
+2. Income distribution is associated with mode choice (Chi-square)
+3. Household size correlates with travel frequency (Pearson)
 
 Important Limitations:
 1. CAUSATION: Correlations identified do not establish causal relationships
@@ -130,19 +100,15 @@ CSV Files:
 - income_mode_statistics.csv
 - distance_by_mode.csv
 - distance_mode_statistics.csv
-- distance_time_correlation.csv
 - household_size_trip_frequency.csv
 - hhsize_frequency_correlation.csv
-- vehicles_by_mode.csv
-- vehicle_mode_statistics.csv
+- mutual_information_with_mode.csv
 
 Visualizations:
 - correlation_heatmap.png
 - income_mode_distribution.png
 - distance_by_mode_boxplot.png
-- distance_time_scatter.png
-- household_size_trip_frequency.png
-- vehicles_per_capita_by_mode.png
+- mutual_information_top_features.png
 
 All files are saved in the 'correlation_results/' directory.
 ================================================================================

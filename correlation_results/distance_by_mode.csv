@@ -1,5 +1,5 @@
-travel_mode,Mean,Median,Std,Min,Max,Count
-Car,10.882,4.523,20.845,0.038,393.263,18887
-Cycling,5.633,2.665,7.35,0.08,43.141,337
-Public Transport,16.168,11.668,15.929,0.483,203.97,1180
-Walking,0.808,0.612,0.767,0.012,12.635,3671
+travel_mode,Mean,Median,Std,Count
+Car,10.882,4.523,20.845,18887
+Cycling,5.633,2.665,7.35,337
+Public Transport,16.168,11.668,15.929,1180
+Walking,0.808,0.612,0.767,3671

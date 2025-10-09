@@ -1,7 +1,0 @@
-,totalvehs,totalvehs,totalvehs,veh_per_capita,veh_per_capita,veh_per_capita
-,Mean,Median,Std,Mean,Median,Std
-travel_mode,,,,,,
-Car,2.015,2.0,0.983,0.706,0.667,0.391
-Cycling,1.629,2.0,0.974,0.62,0.6,0.406
-Public Transport,1.604,2.0,1.059,0.538,0.5,0.353
-Walking,1.659,2.0,1.142,0.64,0.5,0.439
