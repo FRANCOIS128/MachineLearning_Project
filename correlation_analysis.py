@@ -62,20 +62,27 @@ numeric_vars = [
 available_numeric = [col for col in numeric_vars if col in full_data.columns]
 numeric_data = full_data[available_numeric].copy()
 
-# Convert to numeric and drop NaN
+# Ensure all targeted columns are numeric. We intentionally do NOT drop rows globally
+# to avoid unnecessary loss of data. Pairwise correlation below will handle NaNs,
+# so each variable pair uses all available overlapping observations.
 for col in numeric_data.columns:
     numeric_data[col] = pd.to_numeric(numeric_data[col], errors='coerce')
 
-numeric_data = numeric_data.dropna()
-
-# Calculate Pearson correlation
-correlation_matrix = numeric_data.corr(method='pearson')
+# Calculate Pearson correlation using pairwise complete observations.
+# min_periods acts as a safety guard to prevent correlations computed on tiny
+# sample sizes (set to 50 here; adjust to 30/100 depending on dataset size).
+correlation_matrix = numeric_data.corr(method='pearson', min_periods=50)
 correlation_matrix.to_csv(f"{results_dir}/numeric_correlations.csv")
 
 print("\n   Pearson Correlation Matrix:")
 print(correlation_matrix.round(3))
 
-# Find strongest correlations (excluding diagonal)
+# Also save the pairwise sample counts used for each correlation cell. This makes
+# the analysis transparent since different pairs may rely on different Ns.
+pairwise_counts = numeric_data.notna().T.dot(numeric_data.notna())
+pairwise_counts.to_csv(f"{results_dir}/numeric_pairwise_counts.csv")
+
+# Find strongest correlations 
 corr_pairs = []
 for i in range(len(correlation_matrix.columns)):
     for j in range(i+1, len(correlation_matrix.columns)):
@@ -98,6 +105,8 @@ print(corr_pairs_df.head(10)[['Variable 1', 'Variable 2', 'Correlation']].to_str
 print("\n[2b] Computing mutual information with travel_mode...")
 target_col = 'travel_mode'
 if target_col in full_data.columns:
+    # Mutual Information (MI) captures general dependency (including nonlinear),
+    # complementing Pearson which focuses on linear relationships.
     y_encoded = LabelEncoder().fit_transform(full_data[target_col].astype(str))
 
     candidate_categorical = [
@@ -109,6 +118,8 @@ if target_col in full_data.columns:
         'hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 'travtime', 'cumdist', 'tripno'
     ]
 
+    # Separate available categorical/numeric features. Categorical vars are label
+    # encoded and marked as discrete to let MI treat them properly.
     available_cats = [c for c in candidate_categorical if c in full_data.columns]
     available_nums = [c for c in candidate_numeric if c in full_data.columns]
     selected_features = available_nums + available_cats
@@ -116,7 +127,8 @@ if target_col in full_data.columns:
     if len(selected_features) > 0:
         X_df = full_data[selected_features].copy()
 
-        # Encode categoricals
+        # Encode categoricals (stable label encoding; ordinal meaning is NOT used
+        # by MI, only category identity, because we flag these as discrete).
         for c in available_cats:
             X_df[c] = LabelEncoder().fit_transform(X_df[c].astype(str))
 
@@ -124,10 +136,11 @@ if target_col in full_data.columns:
         for c in available_nums:
             X_df[c] = pd.to_numeric(X_df[c], errors='coerce')
 
-        # Clean and align
+        # Clean and align X and y indices after coercing to numeric.
         X_df = X_df.replace([np.inf, -np.inf], np.nan).dropna()
         y_aligned = y_encoded[X_df.index]
 
+        # Tell MI which columns are discrete (categorical) vs continuous.
         discrete_mask = np.array([f in available_cats for f in selected_features], dtype=bool)
         mi_scores = mutual_info_classif(X_df.values, y_aligned, discrete_features=discrete_mask, random_state=42)
         mi_df = pd.DataFrame({'feature': selected_features, 'mutual_information': mi_scores}) \
@@ -155,11 +168,12 @@ if target_col in full_data.columns:
 print("\n[3/6] Analyzing Income and Mode Choice relationship...")
 
 if 'hhinc_group' in full_data.columns:
-    # Create income vs mode choice contingency table
+    # Build an income × mode contingency table at the trip level. Chi-square tests
+    # independence; Cramér's V quantifies the association strength (0–1).
     income_mode_ct = pd.crosstab(full_data['hhinc_group'], full_data['travel_mode'])
     income_mode_ct.to_csv(f"{results_dir}/income_mode_contingency.csv")
     
-    # Chi-square test
+    # Chi-square test of independence
     chi2, p_value, dof, expected = chi2_contingency(income_mode_ct)
     
     # Calculate Cramér's V (effect size for categorical associations)
@@ -199,7 +213,7 @@ if 'hhinc_group' in full_data.columns:
 print("\n[4/6] Distance × Mode Choice (ANOVA)...")
 
 if 'cumdist' in full_data.columns:
-    # Distance by mode choice
+    # Summary statistics for distance by travel mode (trip level)
     distance_by_mode = full_data.groupby('travel_mode')['cumdist'].agg([
         ('Mean', 'mean'),
         ('Median', 'median'),
@@ -212,7 +226,9 @@ if 'cumdist' in full_data.columns:
     print("\n   Distance (km) by Travel Mode:")
     print(distance_by_mode)
     
-    # ANOVA test - test if mean distances differ by mode
+    # One-way ANOVA tests whether mean distance differs across mode groups.
+    # Assumes approximate normality and homogeneity of variances; robust in
+    # large samples. We report F and p-value.
     mode_groups = [group['cumdist'].dropna() for name, group in full_data.groupby('travel_mode')]
     f_stat, p_value_anova = f_oneway(*mode_groups)
     
@@ -231,13 +247,14 @@ if 'cumdist' in full_data.columns:
 print("\n[5/6] Household Size and Travel Frequency...")
 
 if 'hhsize' in full_data.columns and 'trip_count' in full_data.columns:
-    # Aggregate by person to avoid trip-level duplicates
+    # Aggregate to the person level to avoid counting multiple trips by the same
+    # person as independent observations when correlating with household size.
     person_level = full_data.groupby('persid').agg({
         'hhsize': 'first',
         'trip_count': 'first'
     }).dropna()
     
-    # Pearson correlation between household size and trip count
+    # Pearson correlation between household size and a person's daily trip count.
     from scipy.stats import pearsonr
     pearson_r_hhsize, pearson_p_hhsize = pearsonr(person_level['hhsize'], person_level['trip_count'])
     
@@ -291,7 +308,7 @@ plt.savefig(f"{results_dir}/correlation_heatmap.png", dpi=300, bbox_inches='tigh
 print(f"   Saved: {results_dir}/correlation_heatmap.png")
 plt.close()
 
-# 2. Income vs Mode Choice (if available)
+# 2. Income vs Mode Choice
 if 'hhinc_group' in full_data.columns:
     fig, ax = plt.subplots(figsize=(14, 8))
     
@@ -353,7 +370,6 @@ if 'cumdist' in full_data.columns and 'travtime' in full_data.columns:
     print(f"   Saved: {results_dir}/distance_time_scatter.png")
     plt.close()
 
-# (Removed) Vehicles per Capita by Mode violin plot per requirement
 
 # ============================================================================
 # GENERATE SUMMARY REPORT
