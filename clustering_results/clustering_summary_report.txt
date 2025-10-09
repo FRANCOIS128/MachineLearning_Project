@@ -17,7 +17,7 @@ METHODOLOGY:
 ------------
 - Clustering Level: Person/Individual level
 - Algorithm: K-Means Clustering
-- Number of Clusters: 2 (determined by Silhouette Score)
+- Number of Clusters: 4 (determined by Elbow heuristic)
 - Features Used: hhsize, totalvehs, veh_per_capita, num_trips, avg_distance, total_distance, avg_travtime
 - Sample Size: 5829 individuals
 
@@ -28,54 +28,86 @@ on their demographic characteristics, household context, and overall travel
 behavior patterns. This approach aligns with the research question's goal to
 understand factors influencing mode choice at the individual level.
 
-CLUSTER QUALITY METRICS:
--------------------------
-Silhouette Score: 0.4954
-  (Range: -1 to 1, higher is better. >0.5 indicates good cluster separation)
-Davies-Bouldin Score: 1.2060
-  (Lower is better. Measures average similarity between clusters)
-Calinski-Harabasz Score: 1321.0876
-  (Higher is better. Ratio of between-cluster to within-cluster variance)
+CLUSTER SELECTION:
+------------------
+Number of clusters chosen via Elbow heuristic on K-Means inertia curve.
 
 TRAVELER CLUSTER PROFILES:
 ---------------------------
 
 Cluster 0: Moderate Travelers
-  Size: 5459 persons (93.7% of sample)
+  Size: 2087 persons (35.8% of sample)
   
   Household Characteristics:
-    - Avg Household Size: 3.19 persons
-    - Avg Total Vehicles: 1.93
-    - Avg Vehicles per Capita: 0.675
+    - Avg Household Size: 1.84 persons
+    - Avg Total Vehicles: 1.44
+    - Avg Vehicles per Capita: 0.809
   
   Travel Behavior:
-    - Avg Number of Trips: 4.21
-    - Avg Trip Distance: 7.88 km
-    - Avg Total Distance: 30.28 km
-    - Avg Travel Time: 17.30 min
+    - Avg Number of Trips: 4.39
+    - Avg Trip Distance: 9.03 km
+    - Avg Total Distance: 35.08 km
+    - Avg Travel Time: 18.77 min
   
   Primary Mode Distribution:
-    - Car: 81.4%
-    - Public Transport: 6.1%
-    - Walking: 11.3%
+    - Car: 80.0%
+    - Public Transport: 6.2%
+    - Walking: 12.5%
 
 Cluster 1: High-Mobility Car Users
-  Size: 370 persons (6.3% of sample)
+  Size: 1063 persons (18.2% of sample)
   
   Household Characteristics:
-    - Avg Household Size: 3.04 persons
-    - Avg Total Vehicles: 2.06
-    - Avg Vehicles per Capita: 0.745
+    - Avg Household Size: 3.70 persons
+    - Avg Total Vehicles: 3.54
+    - Avg Vehicles per Capita: 1.046
   
   Travel Behavior:
-    - Avg Number of Trips: 3.28
-    - Avg Trip Distance: 65.73 km
-    - Avg Total Distance: 173.47 km
-    - Avg Travel Time: 73.67 min
+    - Avg Number of Trips: 4.23
+    - Avg Trip Distance: 11.24 km
+    - Avg Total Distance: 43.48 km
+    - Avg Travel Time: 20.60 min
   
   Primary Mode Distribution:
-    - Car: 87.6%
-    - Public Transport: 11.4%
+    - Car: 88.5%
+    - Walking: 6.1%
+
+Cluster 2: Moderate Travelers
+  Size: 219 persons (3.8% of sample)
+  
+  Household Characteristics:
+    - Avg Household Size: 2.96 persons
+    - Avg Total Vehicles: 1.81
+    - Avg Vehicles per Capita: 0.671
+  
+  Travel Behavior:
+    - Avg Number of Trips: 2.72
+    - Avg Trip Distance: 86.02 km
+    - Avg Total Distance: 199.07 km
+    - Avg Travel Time: 91.42 min
+  
+  Primary Mode Distribution:
+    - Car: 89.0%
+    - Public Transport: 9.1%
+
+Cluster 3: Low Vehicle Access Group
+  Size: 2460 persons (42.2% of sample)
+  
+  Household Characteristics:
+    - Avg Household Size: 4.11 persons
+    - Avg Total Vehicles: 1.68
+    - Avg Vehicles per Capita: 0.411
+  
+  Travel Behavior:
+    - Avg Number of Trips: 4.04
+    - Avg Trip Distance: 7.20 km
+    - Avg Total Distance: 27.01 km
+    - Avg Travel Time: 16.51 min
+  
+  Primary Mode Distribution:
+    - Car: 79.8%
+    - Public Transport: 7.1%
+    - Walking: 11.8%
 
 ================================================================================
 
@@ -86,7 +118,7 @@ METHODOLOGY:
 ------------
 - Clustering Level: Individual trip level
 - Algorithm: K-Means Clustering
-- Number of Clusters: 2 (determined by Silhouette Score)
+- Number of Clusters: 9 (determined by Elbow heuristic)
 - Features Used: cumdist, travtime, triptime, tripno, mode_encoded
 - Sample Size: 10000 trips (sampled from 24199 total)
 
@@ -97,33 +129,101 @@ on trip characteristics such as distance, duration, and mode. This complements
 the person-level analysis by revealing different types of journeys that
 individuals make, which may vary by purpose, time, and destination.
 
-CLUSTER QUALITY METRICS:
--------------------------
-Silhouette Score: 0.5359
-Davies-Bouldin Score: 0.9328
-Calinski-Harabasz Score: 4149.7289
+CLUSTER SELECTION:
+------------------
+Number of clusters chosen via Elbow heuristic on K-Means inertia curve.
 
 TRIP CLUSTER PROFILES:
 -----------------------
 
 Cluster 0: Short Local Trips
-  Size: 9009 trips (90.1% of sample)
+  Size: 447 trips (4.5% of sample)
   
   Trip Characteristics:
-    - Avg Distance: 5.55 km
-    - Avg Travel Time: 12.67 min
-    - Avg Total Trip Time: 12.89 min
-    - Avg Trip Number in Sequence: 3.48
+    - Avg Distance: 5.97 km
+    - Avg Travel Time: 10.46 min
+    - Avg Total Trip Time: 10.60 min
+    - Avg Trip Number in Sequence: 11.03
     - Dominant Mode: Car
 
-Cluster 1: Long-Distance Travel
-  Size: 991 trips (9.9% of sample)
+Cluster 1: Short Local Trips
+  Size: 3394 trips (33.9% of sample)
   
   Trip Characteristics:
-    - Avg Distance: 45.99 km
-    - Avg Travel Time: 64.47 min
-    - Avg Total Trip Time: 67.50 min
-    - Avg Trip Number in Sequence: 2.68
+    - Avg Distance: 3.97 km
+    - Avg Travel Time: 8.84 min
+    - Avg Total Trip Time: 8.90 min
+    - Avg Trip Number in Sequence: 1.90
+    - Dominant Mode: Car
+
+Cluster 2: Long-Distance Travel
+  Size: 37 trips (0.4% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 193.50 km
+    - Avg Travel Time: 159.05 min
+    - Avg Total Trip Time: 159.05 min
+    - Avg Trip Number in Sequence: 2.51
+    - Dominant Mode: Car
+
+Cluster 3: Very Short Trips
+  Size: 1534 trips (15.3% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 0.91 km
+    - Avg Travel Time: 11.99 min
+    - Avg Total Trip Time: 12.04 min
+    - Avg Trip Number in Sequence: 3.15
+    - Dominant Mode: Walking
+
+Cluster 4: Long-Distance Travel
+  Size: 655 trips (6.6% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 28.60 km
+    - Avg Travel Time: 53.95 min
+    - Avg Total Trip Time: 57.81 min
+    - Avg Trip Number in Sequence: 2.65
+    - Dominant Mode: Car
+
+Cluster 5: Short Local Trips
+  Size: 2192 trips (21.9% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 4.51 km
+    - Avg Travel Time: 9.38 min
+    - Avg Total Trip Time: 9.41 min
+    - Avg Trip Number in Sequence: 5.38
+    - Dominant Mode: Car
+
+Cluster 6: Long-Distance Travel
+  Size: 5 trips (0.1% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 73.56 km
+    - Avg Travel Time: 416.00 min
+    - Avg Total Trip Time: 416.00 min
+    - Avg Trip Number in Sequence: 2.00
+    - Dominant Mode: Car
+
+Cluster 7: Medium-Distance Trips
+  Size: 1512 trips (15.1% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 16.87 km
+    - Avg Travel Time: 28.49 min
+    - Avg Total Trip Time: 29.42 min
+    - Avg Trip Number in Sequence: 2.36
+    - Dominant Mode: Car
+
+Cluster 8: Long-Distance Travel
+  Size: 224 trips (2.2% of sample)
+  
+  Trip Characteristics:
+    - Avg Distance: 73.27 km
+    - Avg Travel Time: 80.46 min
+    - Avg Total Trip Time: 83.46 min
+    - Avg Trip Number in Sequence: 2.86
     - Dominant Mode: Car
 
 ================================================================================
@@ -132,7 +232,7 @@ KEY INSIGHTS & INTERPRETATIONS
 ================================================================================
 
 1. TRAVELER HETEROGENEITY:
-   The analysis revealed 2 distinct traveler profiles, demonstrating
+   The analysis revealed 4 distinct traveler profiles, demonstrating
    significant heterogeneity in travel behavior across the population. This
    suggests that one-size-fits-all transport policies may not be effective.
 
@@ -143,7 +243,7 @@ KEY INSIGHTS & INTERPRETATIONS
    mode choice.
 
 3. TRIP PURPOSE VARIATION:
-   The 2 trip pattern clusters reveal that individuals make different
+   The 9 trip pattern clusters reveal that individuals make different
    types of journeys. Short local trips likely represent daily activities
    (shopping, school), while long-distance trips may be work commutes or
    recreational travel.
@@ -174,7 +274,7 @@ OUTPUT FILES GENERATED:
 ================================================================================
 
 Traveler Profile Clustering:
-- traveler_optimal_clusters.png (Elbow & Silhouette plots)
+- traveler_optimal_clusters.png (Elbow plot)
 - traveler_clusters_pca.png (PCA visualization)
 - traveler_cluster_profiles.csv (Numerical profiles)
 - traveler_cluster_mode_distribution.csv (Mode preferences)
@@ -182,7 +282,7 @@ Traveler Profile Clustering:
 - traveler_cluster_modes.png (Mode distribution plot)
 
 Trip Pattern Clustering:
-- trip_optimal_clusters.png (Elbow & Silhouette plots)
+- trip_optimal_clusters.png (Elbow plot)
 - trip_clusters_pca.png (PCA visualization)
 - trip_cluster_profiles.csv (Numerical profiles)
 

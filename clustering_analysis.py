@@ -1,14 +1,10 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN
+from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
-from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
-from scipy.cluster.hierarchy import dendrogram, linkage
 import warnings
-import os
 from utils.print_seperate_line import seperate_line
 from utils.features import categorize_mode, add_vehicle_per_capita
 from utils.data import clean_columns, ensure_numeric
@@ -107,59 +103,47 @@ print(f"   Features used: {clustering_features}")
 scaler_person = StandardScaler()
 X_person_scaled = scaler_person.fit_transform(X_person)
 
-# Find optimal number of clusters using Elbow Method and Silhouette Score
+# Find optimal number of clusters using Elbow Method
 print("\n   Finding optimal number of clusters...")
 
 inertias = []
-silhouette_scores = []
 K_range = range(2, 11)
 
 for k in K_range:
     kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
     kmeans.fit(X_person_scaled)
     inertias.append(kmeans.inertia_)
-    silhouette_scores.append(silhouette_score(X_person_scaled, kmeans.labels_))
 
-# Plot elbow curve and silhouette scores
-fig, axes = plt.subplots(1, 2, figsize=(15, 5))
-
-# Elbow plot
-axes[0].plot(K_range, inertias, 'bo-')
-axes[0].set_xlabel('Number of Clusters (k)', fontsize=12)
-axes[0].set_ylabel('Inertia (Within-cluster Sum of Squares)', fontsize=12)
-axes[0].set_title('Elbow Method - Traveler Profiles', fontsize=14, fontweight='bold')
-axes[0].grid(alpha=0.3)
-
-# Silhouette plot
-axes[1].plot(K_range, silhouette_scores, 'ro-')
-axes[1].set_xlabel('Number of Clusters (k)', fontsize=12)
-axes[1].set_ylabel('Silhouette Score', fontsize=12)
-axes[1].set_title('Silhouette Score - Traveler Profiles', fontsize=14, fontweight='bold')
-axes[1].grid(alpha=0.3)
-
+# Plot elbow curve only
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.plot(list(K_range), inertias, 'bo-')
+ax.set_xlabel('Number of Clusters (k)', fontsize=12)
+ax.set_ylabel('Inertia (Within-cluster Sum of Squares)', fontsize=12)
+ax.set_title('Elbow Method - Traveler Profiles', fontsize=14, fontweight='bold')
+ax.grid(alpha=0.3)
 plt.tight_layout()
 plt.savefig(f"{results_dir}/traveler_optimal_clusters.png", dpi=300, bbox_inches='tight')
 print(f"   Saved: {results_dir}/traveler_optimal_clusters.png")
 plt.close()
 
-# Choose optimal k (based on silhouette score)
-optimal_k_person = K_range[np.argmax(silhouette_scores)]
-print(f"   Optimal number of clusters (Silhouette): {optimal_k_person}")
-print(f"   Best Silhouette Score: {max(silhouette_scores):.4f}")
+# Choose optimal k via simple elbow heuristic based on diminishing returns
+deltas = -np.diff(inertias)
+optimal_k_person = K_range.start + 1
+if len(deltas) > 0:
+    first_drop = deltas[0]
+    elbow_index = None
+    for i, d in enumerate(deltas, start=K_range.start+1):
+        if d < 0.1 * first_drop:  # drop falls below 10% of initial improvement
+            elbow_index = i
+            break
+    optimal_k_person = elbow_index if elbow_index is not None else (K_range.start + 2)
+print(f"   Chosen k (Elbow heuristic): {optimal_k_person}")
 
 # Perform final clustering with optimal k
 kmeans_person = KMeans(n_clusters=optimal_k_person, random_state=42, n_init=10)
 person_data['cluster'] = kmeans_person.fit_predict(X_person_scaled)
 
-# Calculate cluster quality metrics
-sil_score = silhouette_score(X_person_scaled, person_data['cluster'])
-db_score = davies_bouldin_score(X_person_scaled, person_data['cluster'])
-ch_score = calinski_harabasz_score(X_person_scaled, person_data['cluster'])
-
-print(f"\n   Clustering Quality Metrics:")
-print(f"   Silhouette Score: {sil_score:.4f} (higher is better, range: -1 to 1)")
-print(f"   Davies-Bouldin Score: {db_score:.4f} (lower is better)")
-print(f"   Calinski-Harabasz Score: {ch_score:.4f} (higher is better)")
+# Quality metrics removed per requirement
 
 # Profile each cluster
 print(f"\n[3/6] Profiling Traveler Clusters...")
@@ -248,52 +232,42 @@ X_trip_scaled = scaler_trip.fit_transform(X_trip_sample)
 print("\n   Finding optimal number of clusters...")
 
 inertias_trip = []
-silhouette_scores_trip = []
 
 for k in K_range:
     kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
     kmeans.fit(X_trip_scaled)
     inertias_trip.append(kmeans.inertia_)
-    silhouette_scores_trip.append(silhouette_score(X_trip_scaled, kmeans.labels_))
 
-# Plot
-fig, axes = plt.subplots(1, 2, figsize=(15, 5))
-
-axes[0].plot(K_range, inertias_trip, 'bo-')
-axes[0].set_xlabel('Number of Clusters (k)', fontsize=12)
-axes[0].set_ylabel('Inertia', fontsize=12)
-axes[0].set_title('Elbow Method - Trip Patterns', fontsize=14, fontweight='bold')
-axes[0].grid(alpha=0.3)
-
-axes[1].plot(K_range, silhouette_scores_trip, 'ro-')
-axes[1].set_xlabel('Number of Clusters (k)', fontsize=12)
-axes[1].set_ylabel('Silhouette Score', fontsize=12)
-axes[1].set_title('Silhouette Score - Trip Patterns', fontsize=14, fontweight='bold')
-axes[1].grid(alpha=0.3)
-
+# Plot elbow only
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.plot(list(K_range), inertias_trip, 'bo-')
+ax.set_xlabel('Number of Clusters (k)', fontsize=12)
+ax.set_ylabel('Inertia', fontsize=12)
+ax.set_title('Elbow Method - Trip Patterns', fontsize=14, fontweight='bold')
+ax.grid(alpha=0.3)
 plt.tight_layout()
 plt.savefig(f"{results_dir}/trip_optimal_clusters.png", dpi=300, bbox_inches='tight')
 print(f"   Saved: {results_dir}/trip_optimal_clusters.png")
 plt.close()
 
-# Choose optimal k
-optimal_k_trip = K_range[np.argmax(silhouette_scores_trip)]
-print(f"   Optimal number of clusters (Silhouette): {optimal_k_trip}")
-print(f"   Best Silhouette Score: {max(silhouette_scores_trip):.4f}")
+# Choose optimal k via elbow heuristic similar to person-level
+deltas_trip = -np.diff(inertias_trip)
+optimal_k_trip = K_range.start + 1
+if len(deltas_trip) > 0:
+    first_drop_t = deltas_trip[0]
+    elbow_index_t = None
+    for i, d in enumerate(deltas_trip, start=K_range.start+1):
+        if d < 0.1 * first_drop_t:
+            elbow_index_t = i
+            break
+    optimal_k_trip = elbow_index_t if elbow_index_t is not None else (K_range.start + 2)
+print(f"   Chosen k (Elbow heuristic): {optimal_k_trip}")
 
 # Perform final clustering
 kmeans_trip = KMeans(n_clusters=optimal_k_trip, random_state=42, n_init=10)
 X_trip_sample['cluster'] = kmeans_trip.fit_predict(X_trip_scaled)
 
-# Calculate quality metrics
-sil_score_trip = silhouette_score(X_trip_scaled, X_trip_sample['cluster'])
-db_score_trip = davies_bouldin_score(X_trip_scaled, X_trip_sample['cluster'])
-ch_score_trip = calinski_harabasz_score(X_trip_scaled, X_trip_sample['cluster'])
-
-print(f"\n   Clustering Quality Metrics:")
-print(f"   Silhouette Score: {sil_score_trip:.4f}")
-print(f"   Davies-Bouldin Score: {db_score_trip:.4f}")
-print(f"   Calinski-Harabasz Score: {ch_score_trip:.4f}")
+# Quality metrics removed per requirement
 
 # Profile trip clusters
 print(f"\n[5/6] Profiling Trip Clusters...")
@@ -479,7 +453,7 @@ METHODOLOGY:
 ------------
 - Clustering Level: Person/Individual level
 - Algorithm: K-Means Clustering
-- Number of Clusters: {optimal_k_person} (determined by Silhouette Score)
+- Number of Clusters: {optimal_k_person} (determined by Elbow heuristic)
 - Features Used: {', '.join(clustering_features)}
 - Sample Size: {len(person_data)} individuals
 
@@ -490,14 +464,9 @@ on their demographic characteristics, household context, and overall travel
 behavior patterns. This approach aligns with the research question's goal to
 understand factors influencing mode choice at the individual level.
 
-CLUSTER QUALITY METRICS:
--------------------------
-Silhouette Score: {sil_score:.4f}
-  (Range: -1 to 1, higher is better. >0.5 indicates good cluster separation)
-Davies-Bouldin Score: {db_score:.4f}
-  (Lower is better. Measures average similarity between clusters)
-Calinski-Harabasz Score: {ch_score:.4f}
-  (Higher is better. Ratio of between-cluster to within-cluster variance)
+CLUSTER SELECTION:
+------------------
+Number of clusters chosen via Elbow heuristic on K-Means inertia curve.
 
 TRAVELER CLUSTER PROFILES:
 ---------------------------
@@ -537,7 +506,7 @@ METHODOLOGY:
 ------------
 - Clustering Level: Individual trip level
 - Algorithm: K-Means Clustering
-- Number of Clusters: {optimal_k_trip} (determined by Silhouette Score)
+- Number of Clusters: {optimal_k_trip} (determined by Elbow heuristic)
 - Features Used: {', '.join(trip_clustering_features_with_mode)}
 - Sample Size: {len(X_trip_sample)} trips (sampled from {len(full_data)} total)
 
@@ -548,11 +517,9 @@ on trip characteristics such as distance, duration, and mode. This complements
 the person-level analysis by revealing different types of journeys that
 individuals make, which may vary by purpose, time, and destination.
 
-CLUSTER QUALITY METRICS:
--------------------------
-Silhouette Score: {sil_score_trip:.4f}
-Davies-Bouldin Score: {db_score_trip:.4f}
-Calinski-Harabasz Score: {ch_score_trip:.4f}
+CLUSTER SELECTION:
+------------------
+Number of clusters chosen via Elbow heuristic on K-Means inertia curve.
 
 TRIP CLUSTER PROFILES:
 -----------------------
@@ -622,7 +589,7 @@ OUTPUT FILES GENERATED:
 {'='*80}
 
 Traveler Profile Clustering:
-- traveler_optimal_clusters.png (Elbow & Silhouette plots)
+- traveler_optimal_clusters.png (Elbow plot)
 - traveler_clusters_pca.png (PCA visualization)
 - traveler_cluster_profiles.csv (Numerical profiles)
 - traveler_cluster_mode_distribution.csv (Mode preferences)
@@ -630,7 +597,7 @@ Traveler Profile Clustering:
 - traveler_cluster_modes.png (Mode distribution plot)
 
 Trip Pattern Clustering:
-- trip_optimal_clusters.png (Elbow & Silhouette plots)
+- trip_optimal_clusters.png (Elbow plot)
 - trip_clusters_pca.png (PCA visualization)
 - trip_cluster_profiles.csv (Numerical profiles)
 
