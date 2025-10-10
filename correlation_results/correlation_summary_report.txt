@@ -17,11 +17,11 @@ the limitations of observational data.
 
 Top 5 Strongest Correlations:
 
-triptime ↔ travtime: r = 0.9801
+triptime ↔ travtime: r = 0.9810
 travtime ↔ cumdist: r = 0.7803
 triptime ↔ cumdist: r = 0.7543
-tripno ↔ trip_count: r = 0.6617
-totalvehs ↔ veh_per_capita: r = 0.5812
+tripno ↔ trip_count: r = 0.6612
+totalvehs ↔ veh_per_capita: r = 0.5803
 
 ================================================================================
 

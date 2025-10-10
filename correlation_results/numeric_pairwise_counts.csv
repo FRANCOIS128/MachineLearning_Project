@@ -1,0 +1,9 @@
+,hhsize,totalvehs,veh_per_capita,triptime,travtime,cumdist,tripno,trip_count
+hhsize,True,True,True,True,True,True,True,True
+totalvehs,True,True,True,True,True,True,True,True
+veh_per_capita,True,True,True,True,True,True,True,True
+triptime,True,True,True,True,True,True,True,True
+travtime,True,True,True,True,True,True,True,True
+cumdist,True,True,True,True,True,True,True,True
+tripno,True,True,True,True,True,True,True,True
+trip_count,True,True,True,True,True,True,True,True
