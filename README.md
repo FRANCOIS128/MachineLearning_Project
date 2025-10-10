@@ -79,3 +79,4 @@ Outputs in `model_results/`:
 
 ## Notes
 - Random seeds are fixed where applicable (e.g., `random_state=42`).
+- We use GenAI(chatGPT Claude) for plot graph and generating log of our program, and some of the notes
