@@ -1,8 +1,3 @@
-#不选择SVM和Decision Tree的原因是,
-#1. SVM在处理高维数据时，计算复杂度较高，训练时间较长
-#2. Decision Tree在处理高维数据时，容易过拟合，训练时间较长
-#3. SVM和Decision Tree的性能在本次数据集上表现不如其他模型
-
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -37,7 +32,7 @@ feature_names_df = pd.read_csv("preprocessed_data/feature_names.csv")
 target_encoding = pd.read_csv("preprocessed_data/target_encoding.csv")
 
 # Separate features and target
-# X是我们的各个特征比如收入，出行时间等，y是我们的目标变量出行方式
+# X contains features (e.g., income, timing, distances); y is the travel mode target
 feature_cols = feature_names_df['feature_name'].tolist()
 X_train = train_data[feature_cols].values
 y_train = train_data['travel_mode'].values
@@ -45,10 +40,10 @@ X_test = test_data[feature_cols].values
 y_test = test_data['travel_mode'].values
 
 # Get class names for reporting
-# 拿到目标变量的类别->class_names = ['Car', 'Public Transport', 'Walk', 'Cycle']
+# Retrieve class names for readable reports and plots
 class_names = target_encoding['travel_mode'].tolist()
 
-# 打印训练样本数，测试样本数，特征数，目标变量类别
+# Print dataset sizes, feature count, and class labels
 print(f"   Training samples: {len(X_train)}")
 print(f"   Test samples: {len(X_test)}")
 print(f"   Number of features: {len(feature_cols)}")
@@ -63,37 +58,37 @@ print("\n[2/6] Training multiple classification models...")
 # Define models with appropriate parameters
 models = {
     'Logistic Regression': LogisticRegression(
-        # 迭代次数上限 防止收敛太慢
+        # Max iterations to ensure convergence on high-dimensional data
         max_iter=1000, 
-        # 多分类 不只是二分类
+        # Multiclass setting (not just binary)
         multi_class='multinomial', 
-        # 随机种子 保证结果可重复
+        # Random seed for reproducibility
         random_state=42,
-        # 优化器, 一种数值优化算法 适合多分类
+        # Optimizer suitable for multinomial logistic regression
         solver='lbfgs'
     ),
     'Random Forest': RandomForestClassifier(
-        # 森林中决策树的数量
+        # Number of trees in the forest
         n_estimators=100, 
-        # 决策树的最大深度
+        # Maximum tree depth
         max_depth=15,
-        # 决策树最小样本分割数
+        # Minimum samples required to split an internal node
         min_samples_split=50,
-        # 决策树最小叶子节点数
+        # Minimum samples required to be at a leaf node
         min_samples_leaf=20,
-        # 随机种子 保证结果可重复
+        # Random seed for reproducibility
         random_state=42,
-        # 并行计算 使用所有核心
+        # Parallel training using all CPU cores
         n_jobs=-1
     ),
     'Gradient Boosting': GradientBoostingClassifier(
-        # 森林中决策树的数量
+        # Number of boosting stages
         n_estimators=100,
-        # 决策树的最大深度
+        # Maximum depth of base estimators
         max_depth=5,
-        # 学习率
+        # Learning rate
         learning_rate=0.1,
-        # 随机种子 保证结果可重复
+        # Random seed for reproducibility
         random_state=42
     )
 }
@@ -105,7 +100,7 @@ training_results = []
 for name, model in models.items():
     print(f"\n   Training {name}...")
     model.fit(X_train, y_train)
-    # 训练完把模型保存到trained_models字典中
+    # Store trained model in the trained_models dictionary
     trained_models[name] = model
     
     # Make predictions
@@ -137,14 +132,14 @@ for name, model in models.items():
 print("\n[3/6] Generating detailed evaluation reports...")
 
 # Create results directory
-# 我们的结果文件夹 如果没有则创建
+# Create output directory if it does not exist
 results_dir = "model_results"
 if not os.path.exists(results_dir):
     os.makedirs(results_dir)
 
-# Save model comparison 保存模型对比结果
+# Save model comparison
 results_df = pd.DataFrame(training_results)
-# 把结果按测试集准确率排序 保存成csv
+# Sort by test accuracy and save as CSV
 results_df = results_df.sort_values('Test_Accuracy', ascending=False)
 results_df.to_csv(f"{results_dir}/model_comparison.csv", index=False)
 
@@ -153,24 +148,23 @@ print(results_df.to_string(index=False))
 
 # Generate detailed classification reports for each model
 for name, model in trained_models.items():
-    # 例子 y_test = [0, 2, 1, 0, 3, 2, ...]   # 真实出行方式
-    # y_pred = [0, 2, 1, 1, 3, 2, ...]   # 模型预测结果
+    # Example: y_test = [0, 2, 1, 0, 3, 2, ...] (true) and y_pred = [0, 2, 1, 1, 3, 2, ...] (pred)
     y_pred = model.predict(X_test)
     
-    # Classification report 同时运行了accuracy, precision, recall, f1-score
+    # Classification report computes accuracy, precision, recall, and F1-score
     report = classification_report(y_test, y_pred, 
                                    target_names=class_names, 
                                    output_dict=True)
     report_df = pd.DataFrame(report).transpose()
-    # 保存成csv
+    # Save to CSV
     report_df.to_csv(f"{results_dir}/{name.replace(' ', '_').lower()}_classification_report.csv")
     
-    # Confusion matrix 对角线越高 → 模型预测越准确 非对角线上的值 → 模型预测错误。
+    # Confusion matrix: higher diagonal values indicate correct predictions; off-diagonals are errors
     cm = confusion_matrix(y_test, y_pred)
     cm_df = pd.DataFrame(cm, 
                          index=[f"True_{c}" for c in class_names],
                          columns=[f"Pred_{c}" for c in class_names])
-    # 保存成csv
+    # Save to CSV
     cm_df.to_csv(f"{results_dir}/{name.replace(' ', '_').lower()}_confusion_matrix.csv")
 
 print(f"   Detailed reports saved to '{results_dir}/' directory")
@@ -180,12 +174,12 @@ print(f"   Detailed reports saved to '{results_dir}/' directory")
 # STEP 4: FEATURE IMPORTANCE ANALYSIS
 # ============================================================================
 print("\n[4/6] Analyzing feature importance...")
-# 找哪些变量最能影响模型预测
+# Identify which variables most influence model predictions
 # Get feature importance from tree-based models
 feature_importance_results = {}
 
 # Random Forest feature importance
-# feature_importances_是训练完自带的属性
+# feature_importances_ is exposed after training
 rf_model = trained_models['Random Forest']
 rf_importance = pd.DataFrame({
     'feature': feature_cols,
@@ -206,10 +200,10 @@ feature_importance_results['Gradient Boosting'] = gb_importance
 gb_importance.to_csv(f"{results_dir}/gradient_boosting_feature_importance.csv", index=False)
 
 # Logistic Regression coefficients (for most influential features)
-# 用回归系数来衡量影响力
+# Use coefficients to assess feature influence
 lr_model = trained_models['Logistic Regression']
-# Average absolute coefficients across all classes 只看影响力，不看正负相关
-# 对每一列求平均值 比如age对car walk bus各自的影响力平均值
+# Average absolute coefficients across all classes (magnitude only; sign ignored)
+# Take mean(|coef|) per feature across classes
 lr_coef_avg = np.abs(lr_model.coef_).mean(axis=0)
 lr_importance = pd.DataFrame({
     'feature': feature_cols,

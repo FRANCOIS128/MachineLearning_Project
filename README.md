@@ -45,7 +45,7 @@ Outputs in `preprocessed_data/`:
 - `feature_names.csv`, `target_encoding.csv`
 - `preprocessing_metadata.csv`, `data_distribution.csv`
 
-2) Correlation analysis (Section 4.3):
+2) Correlation analysis:
 ```bash
 python correlation_analysis.py
 ```
@@ -58,7 +58,7 @@ Outputs in `correlation_results/`:
   `distance_by_mode_boxplot.png`, `distance_time_scatter.png`,
   `household_size_trip_frequency.png`, `vehicles_per_capita_by_mode.png`
 
-3) Clustering analysis (Section 4.5):
+3) Clustering analysis:
 ```bash
 python clustering_analysis.py
 ```
@@ -68,7 +68,7 @@ Outputs in `clustering_results/`:
   `traveler_cluster_features.png`, `traveler_cluster_modes.png`
 - Trip: `trip_optimal_clusters.png`, `trip_clusters_pca.png`, `trip_cluster_profiles.csv`
 
-4) Model training & evaluation (Section 4.3 models):
+4) Model training & evaluation:
 ```bash
 python model_training.py
 ```
