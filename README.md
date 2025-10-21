@@ -77,6 +77,12 @@ Outputs in `model_results/`:
 - Figures: `model_comparison_overview.png`, `confusion_matrix_best_model.png`,
   `feature_importance_comparison.png`, `per_class_performance.png`
 
+## Documentation
+- Full docs live in `docs/`:
+  - Start at `docs/index.md`
+  - API reference for utils in `docs/api/`
+  - Script guides in `docs/scripts/`
+
 ## Notes
 - Random seeds are fixed where applicable (e.g., `random_state=42`).
 - We use GenAI(chatGPT Claude) for plot graph and generating log of our program, and some of the notes
