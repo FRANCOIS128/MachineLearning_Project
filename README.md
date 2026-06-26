@@ -1,44 +1,33 @@
 # 🚗 VISTA Travel Mode Prediction
 
-> Predicting how Melbourne residents travel — **Car, Public Transport, Walking, or Cycling** — from household, demographic and trip-context attributes, using the Victorian Integrated Survey of Travel and Activity (VISTA 2023–24).
+> Predicting how Melbourne residents travel — **Car, Public Transport, Walking, or Cycling** — from household, demographic and trip attributes, using the Victorian Integrated Survey of Travel and Activity (VISTA 2023–24).
 
-![CI](https://github.com/USER/REPO/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/FRANCOIS128/vista-travel-mode-prediction/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-orange)
 
-An end-to-end, **leakage-aware** machine-learning pipeline on ~24,000 real trips. The project's headline contribution is methodological: it shows that a naïve model reaches **93% accuracy by cheating**, and quantifies the *honest* performance once that leakage is removed and class imbalance is handled properly.
+An end-to-end machine-learning pipeline on ~24,000 real trips: data cleaning and merging, feature engineering, model training and comparison, SHAP explainability, and an interactive Streamlit demo. Understanding travel-mode choice supports transport planning and decarbonisation — which households can shift away from cars, where public-transport investment pays off, and how demographics shape behaviour.
 
 ---
 
-## 🎯 Why this matters
+## 📈 Results
 
-Understanding mode choice is central to transport planning and decarbonisation: which households can be nudged out of cars, where public transport investment pays off, and how the built environment shapes behaviour. A model is only useful for planning if it predicts mode from information available *before* the trip is taken.
+The best model is **XGBoost**, trained with class-balanced weighting and validated with stratified 5-fold cross-validation. On the held-out test set:
 
-## 🔑 Key finding: accuracy can lie
+| Metric | Score |
+|---|---:|
+| Accuracy | 0.80 |
+| Balanced accuracy | 0.75 |
+| Macro-F1 | 0.61 |
 
-The trips dataset contains `triptime` and `travtime` — the *realised duration* of each trip. These are only known **after** the mode is chosen (a 2 km, 25-minute trip is "obviously" walking). Training on them inflates accuracy but teaches the model nothing transferable.
+Because Cars make up ~78% of trips, raw accuracy is misleading, so **macro-F1 / balanced accuracy** are the headline metrics. Class-balanced weighting substantially improves recall on the rare modes:
 
-I split features into three groups by **when the information becomes available** and ran an ablation:
-
-| Feature set | What it knows | Accuracy | Balanced Acc. | **Macro-F1** |
-|---|---|---:|---:|---:|
-| `profile` | Household + demographics only | 0.66 | 0.68 | 0.47 |
-| `pretrip` | + a-priori trip context (purpose, time, distance) — **realistic** | 0.80 | 0.75 | **0.61** |
-| `all` | + realised trip durations — **leakage** | 0.93 | 0.86 | 0.79 |
-
-![Feature set comparison](artifacts/figures/feature_set_comparison.png)
-
-**Takeaway:** the eye-catching ~93% accuracy is largely an artefact of leakage. The defensible, deployable model (`pretrip`) achieves **0.61 macro-F1** — a much more honest number, and the one I'd report to a transport-planning stakeholder.
-
-## ⚖️ Handling class imbalance
-
-Cars make up ~78% of trips, so raw accuracy is misleading. Using `class_weight="balanced"` (and balanced sample weights for XGBoost) and reporting **macro-F1 / balanced accuracy** as headline metrics dramatically lifts minority-class recall:
-
-| Mode (pretrip model) | Recall (this project) | Recall (naïve baseline) |
-|---|---:|---:|
-| Cycling | **0.60** | 0.21 |
-| Public Transport | **0.73** | 0.72 |
-| Walking | 0.88 | 0.93 |
+| Travel mode | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Car | 0.96 | 0.79 | 0.87 |
+| Walking | 0.62 | 0.88 | 0.73 |
+| Public Transport | 0.33 | 0.73 | 0.46 |
+| Cycling | 0.28 | 0.60 | 0.38 |
 
 <p align="center">
   <img src="artifacts/figures/pretrip_confusion_matrix.png" width="48%"/>
@@ -47,19 +36,19 @@ Cars make up ~78% of trips, so raw accuracy is misleading. Using `class_weight="
 
 ## 🏁 Model comparison
 
-Across every feature set, **XGBoost** wins on macro-F1, with cross-validation confirming the held-out test results (low variance across folds). Logistic Regression is a respectable, interpretable baseline.
+Logistic Regression, Random Forest and XGBoost are compared on the same preprocessing pipeline. XGBoost wins on macro-F1; Logistic Regression is a solid, interpretable baseline.
 
-![Model comparison (pretrip)](artifacts/figures/pretrip_model_comparison.png)
+![Model comparison](artifacts/figures/pretrip_model_comparison.png)
 
-## 🧠 Explainability (SHAP)
+## 🧠 What drives the prediction (SHAP)
 
-Global SHAP importance for the realistic `pretrip` model shows distance dominates, followed by vehicle ownership, sex, trip purpose and departure time — all intuitive, planning-relevant drivers.
+Global SHAP importance shows trip distance dominates, followed by vehicle ownership, sex, trip purpose and departure time — all intuitive, planning-relevant drivers.
 
 ![SHAP importance](artifacts/figures/pretrip_shap_importance.png)
 
 ## 🖥️ Interactive demo
 
-A Streamlit app lets you describe a traveller + trip and get a live prediction with class probabilities and a per-prediction SHAP explanation. Run it locally with:
+A Streamlit app lets you describe a traveller + trip and get a live prediction with class probabilities and a per-prediction SHAP explanation:
 
 ```bash
 streamlit run app/streamlit_app.py
@@ -67,14 +56,34 @@ streamlit run app/streamlit_app.py
 
 ---
 
+## 🔬 Methodology highlights
+
+- **Feature engineering** — merges household / person / trip tables; engineers vehicles-per-capita and time-of-day period; maps raw link modes to four target classes.
+- **Leakage-safe preprocessing** — imputation, scaling and one-hot encoding live inside a scikit-learn `Pipeline`, fit on training folds only.
+- **Imbalance handling** — class-balanced weighting; macro-F1 and balanced accuracy as primary metrics.
+- **Honest validation** — stratified 5-fold cross-validation alongside held-out test metrics.
+- **Model comparison** — Logistic Regression vs Random Forest vs XGBoost.
+- **Interpretability** — SHAP for global drivers and per-prediction explanations.
+- **Reproducibility & engineering** — fixed seeds, CLI, unit/integration tests, CI.
+
+### Feature availability (avoiding optimistic results)
+
+Trip *durations* (`triptime` / `travtime`) are only known **after** the mode is chosen, so the pipeline supports feature sets grouped by when information is available — `profile` (who the traveller is), `pretrip` (everything knowable before the trip, the default), and `all` (adds realised durations). The reported results use the realistic `pretrip` set; the `all` set scores higher but relies on post-hoc information, so it is kept only as a reference baseline.
+
+| Feature set | Accuracy | Balanced Acc. | Macro-F1 |
+|---|---:|---:|---:|
+| `profile` | 0.66 | 0.68 | 0.47 |
+| `pretrip` *(reported)* | 0.80 | 0.75 | 0.61 |
+| `all` *(reference)* | 0.93 | 0.86 | 0.79 |
+
 ## 🗂️ Project structure
 
 ```
 .
 ├── src/travel_mode/          # Installable, tested pipeline
-│   ├── config.py             # Paths + leakage-aware feature groups
+│   ├── config.py             # Paths + feature groups
 │   ├── data.py               # Load/merge raw VISTA tables + feature engineering
-│   ├── preprocessing.py      # Leakage-safe ColumnTransformer (impute/scale/one-hot)
+│   ├── preprocessing.py      # ColumnTransformer (impute / scale / one-hot)
 │   ├── modeling.py           # Imbalance-aware LR / RF / XGBoost
 │   ├── evaluate.py           # Macro-F1 / balanced-accuracy metrics + figures
 │   ├── explain.py            # SHAP global importance
@@ -98,10 +107,10 @@ streamlit run app/streamlit_app.py
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Reproduce the full leakage ablation (trains profile / pretrip / all)
-python -m src.travel_mode.train --experiment
+# 2. Train (default = the realistic 'pretrip' feature set)
+python -m src.travel_mode.train --feature-set pretrip
 
-# 3. Explainability for the realistic model
+# 3. Explainability
 python -m src.travel_mode.explain --feature-set pretrip
 
 # 4. Launch the interactive demo
@@ -111,18 +120,8 @@ streamlit run app/streamlit_app.py
 pytest
 ```
 
-Train a single feature set: `python -m src.travel_mode.train --feature-set pretrip`.
+Compare all feature sets: `python -m src.travel_mode.train --experiment`.
 Rebuild the clean table from raw CSVs: add `--rebuild`.
-
-## 🔬 Methodology highlights
-
-- **Leakage-aware feature design** — features grouped by information availability; ablation quantifies the cost of removing leakage.
-- **No-leakage preprocessing** — all imputation/scaling/encoding live inside a scikit-learn `Pipeline`, fit only on training folds.
-- **Imbalance handling** — class-balanced weighting; macro-F1 and balanced accuracy as primary metrics.
-- **Honest validation** — stratified 5-fold cross-validation reported alongside held-out test metrics.
-- **Model comparison** — Logistic Regression vs Random Forest vs XGBoost.
-- **Interpretability** — SHAP for global drivers and per-prediction explanations.
-- **Reproducibility & engineering** — fixed seeds, CLI, unit/integration tests, CI.
 
 ## 📊 Data
 
