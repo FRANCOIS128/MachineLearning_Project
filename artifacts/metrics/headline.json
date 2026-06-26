@@ -1,0 +1,23 @@
+[
+  {
+    "feature_set": "all",
+    "model": "XGBoost",
+    "accuracy": 0.9326446280991736,
+    "balanced_accuracy": 0.8581409965683234,
+    "macro_f1": 0.7910284046467866
+  },
+  {
+    "feature_set": "pretrip",
+    "model": "XGBoost",
+    "accuracy": 0.7991735537190082,
+    "balanced_accuracy": 0.7517233709131963,
+    "macro_f1": 0.6099432541486227
+  },
+  {
+    "feature_set": "profile",
+    "model": "XGBoost",
+    "accuracy": 0.6570247933884298,
+    "balanced_accuracy": 0.6801671878617546,
+    "macro_f1": 0.46899709086425234
+  }
+]

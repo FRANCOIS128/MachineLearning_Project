@@ -1,0 +1,62 @@
+feature,mean_abs_shap
+sex_Male,0.19727099
+veh_per_capita,0.1758018
+hhsize,0.1293491
+totalvehs,0.10783131
+anywork_Yes,0.09406347
+owndwell_Fully Owned,0.08672555
+carlicence_No Car Licence,0.072969116
+owndwell_Being Rented,0.06514699
+agegroup_15->19,0.062036708
+agegroup_10->14,0.061514832
+dwelltype_Separate House,0.061118104
+"hhinc_group_$5,000-$5,999 ($260,000-$311,999)",0.053042144
+agegroup_35->39,0.05023528
+carlicence_Learners Permit,0.048588026
+anywork_Not applicable,0.04835168
+"hhinc_group_$3,000-$3,499 ($156,000-$181,999)",0.044900827
+agegroup_70->74,0.04123981
+relationship_Self,0.037657965
+"hhinc_group_$2,500-$2,999 ($130,000-$155,999)",0.037519846
+agegroup_40->44,0.036994018
+"hhinc_group_$6,000-$7,999 ($312,000-$415,999)",0.035135068
+agegroup_75->79,0.032423224
+relationship_Spouse,0.031345762
+"hhinc_group_$1,500-$1,749 ($78,000-$90,999)",0.030371191
+agegroup_20->24,0.03032859
+"hhinc_group_$1,250-$1,499 ($65,000-$77,999)",0.029053923
+agegroup_55->59,0.02775616
+agegroup_50->54,0.02766199
+"hhinc_group_$1,750-$1,999 ($91,000-$103,999)",0.027629185
+agegroup_60->64,0.027427534
+"hhinc_group_$3,500-$3,999 ($182,000-$207,999)",0.027013857
+"hhinc_group_$2,000-$2,499 ($104,000-$129,999)",0.026974525
+"hhinc_group_$4,500-$4,999 ($234,000-$259,999)",0.026750235
+agegroup_45->49,0.026406288
+"dwelltype_Unit, Flat or Apartment",0.026324097
+agegroup_65->69,0.02623099
+agegroup_25->29,0.02570653
+dwelltype_Terrace or Townhouse,0.025374955
+"hhinc_group_$4,000-$4,499 ($208,000-$233,999)",0.023312531
+"hhinc_group_$800-$999 ($41,600-$51,999)",0.022812175
+"hhinc_group_$650-$799 ($33,800-$41,599)",0.019555414
+agegroup_30->34,0.018502101
+agegroup_85->89,0.015504117
+"hhinc_group_$400-$499 ($20,800-$25,999)",0.014167051
+agegroup_5->9,0.01306884
+relationship_Unrelated,0.012487381
+carlicence_Green Probationary Licence,0.012113099
+"hhinc_group_$500-$649 ($26,000-$33,799)",0.010211987
+agegroup_80->84,0.0066540553
+"hhinc_group_$150-$299 ($7,800-$15,599)",0.0064308047
+"hhinc_group_$1-$149 ($1-$7,799)",0.0060051735
+"hhinc_group_$8,000 or more ($416,000 or more)",0.005894383
+"hhinc_group_$300-$399 ($15,600-$20,799)",0.0051963916
+relationship_Grandchild,0.005146664
+owndwell_Occupied Rent-Free,0.0049552424
+relationship_Other relative,0.004331034
+agegroup_90->94,0.0038102048
+carlicence_Red Probationary Licence,0.0033594873
+relationship_Sibling,0.0031025067
+agegroup_95->99,0.00086873036
+relationship_Other,3.6349124e-05
