@@ -8,6 +8,7 @@
 
 An end-to-end machine-learning pipeline on ~24,000 real trips: data cleaning and merging, feature engineering, model training and comparison, SHAP explainability, and an interactive Streamlit demo. Understanding travel-mode choice supports transport planning and decarbonisation — which households can shift away from cars, where public-transport investment pays off, and how demographics shape behaviour.
 
+
 ---
 
 ## 📈 Results
