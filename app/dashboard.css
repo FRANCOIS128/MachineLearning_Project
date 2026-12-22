@@ -1,0 +1,102 @@
+/* Scope presentation to the analytical page. Keep Streamlit's toolbar and focus ring. */
+.stMainBlockContainer {
+    max-width: 1260px;
+    padding: 3.6rem clamp(1rem,4vw,3.5rem) 3rem;
+    --ink: var(--st-text-color, #152f4d);
+    --muted: color-mix(in srgb, var(--ink) 74%, transparent);
+    --line: color-mix(in srgb, var(--ink) 14%, transparent);
+    --tint: color-mix(in srgb, var(--ink) 5%, transparent);
+    --blue: #2366c1;
+}
+.st-key-navigation [data-testid="stButtonGroup"] { border-bottom: 1px solid var(--line); }
+.st-key-navigation button[kind^="segmented_control"] {
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0.55rem 1.2rem !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+}
+.st-key-navigation button[kind="segmented_controlActive"],
+.st-key-navigation button[kind="segmented_control"]:hover {
+    box-shadow: inset 0 -3px var(--blue);
+    color: var(--ink) !important;
+}
+.st-key-navigation button[kind="segmented_controlActive"] p { font-weight: 650; }
+.st-key-estimate button[kind="segmented_controlActive"],
+.st-key-breakdown button[kind="segmented_controlActive"] {
+    background: var(--blue) !important;
+    color: white !important;
+    border-color: var(--blue) !important;
+}
+.vista-brand, .vista-section, .vista-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--ink);
+}
+.vista-brand > strong { font-size: 1.65rem; letter-spacing: -0.04em; }
+.vista-brand > span { font-size: 1.35rem; font-weight: 450; }
+.vista-brand > small, .vista-section > small {
+    margin-left: auto; color: var(--muted); font-size: 0.92rem;
+}
+.vista-section { font-size: 1.35rem; font-weight: 650; }
+.vista-section small { font-weight: 450; }
+.vista-legend { margin-left: auto; font-size: 0.9rem; font-weight: 450; gap: 1rem; }
+.vista-key { display: inline-block; width: 0.72rem; height: 0.72rem; border-radius: 3px; margin-right: 0.35rem; }
+.vista-bars {
+    display: grid;
+    grid-template-columns: auto auto auto minmax(5rem,1fr);
+    align-items: center;
+    gap: 0.6rem 1.3rem;
+    margin: 0.95rem 0 0.5rem;
+    color: var(--ink);
+    font-size: 0.93rem;
+    font-variant-numeric: tabular-nums;
+}
+.vista-bars small { font-size: 0.87rem; color: var(--muted); }
+.vista-bars .n { text-align: right; }
+.vista-track {
+    display: flex;
+    height: 2.15rem;
+    align-items: stretch;
+    background: var(--tint);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.vista-track > span {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.vista-scroll { overflow-x: auto; }
+.stMain .vista-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.92rem;
+}
+.stMain .vista-scroll th, .stMain .vista-scroll td {
+    text-align: right;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0.42rem 0.65rem;
+    white-space: nowrap;
+}
+.stMain .vista-scroll th { background: var(--tint); font-weight: 600; }
+.stMain .vista-scroll tr > :first-child { text-align: left; }
+.stMain .vista-scroll tbody tr:hover { background: var(--tint); }
+.vista-scroll td small { display: inline-block; min-width: 3.25rem; font-size: 0.82rem; color: var(--muted); }
+@media (max-width: 800px) {
+    .vista-brand small, .vista-legend { margin-left: 0; }
+    .vista-legend { gap: 0.4rem 0.7rem; }
+    .vista-bars { grid-template-columns: 1fr auto auto; gap: 0.4rem; }
+    .vista-track { grid-column: 1 / -1; margin-bottom: 0.4rem; }
+    .st-key-navigation button[kind^="segmented_control"] { padding: 0.45rem !important; }
+}

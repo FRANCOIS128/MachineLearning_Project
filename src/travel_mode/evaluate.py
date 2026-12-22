@@ -103,7 +103,7 @@ def plot_model_comparison(results_df: pd.DataFrame, out_path) -> None:
     ax.set_xticklabels(results_df["model"], rotation=15, ha="right")
     ax.set_ylim(0, 1)
     ax.set_ylabel("Score")
-    ax.set_title("Model comparison (test set)", fontweight="bold")
+    ax.set_title("V1 trip holdout (ordered by training CV)", fontweight="bold")
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
@@ -118,7 +118,7 @@ def plot_feature_set_comparison(summary_df: pd.DataFrame, out_path) -> None:
     ax.set_ylabel("Macro-F1 (test)")
     ax.set_ylim(0, 1)
     ax.set_title(
-        "Macro-F1 by feature set: the cost of removing leakage", fontweight="bold"
+        "V1 trip holdout by feature set", fontweight="bold"
     )
     ax.set_xlabel("Feature set")
     ax.legend(title="Model", bbox_to_anchor=(1.02, 1), loc="upper left")

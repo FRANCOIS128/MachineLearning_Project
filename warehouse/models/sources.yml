@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      One immutable payload per source row. Use batch_id and the payload's
+      source key together. All original CSV values are strings.
+    tables:
+      - name: household
+        description: One household per hhid.
+      - name: person
+        description: One respondent per persid.
+      - name: trips
+        description: One linked trip per tripid with its own expansion weight.
+      - name: stops
+        description: One movement to a stop per stopid, linked to a tripid.
+      - name: journey_to_work
+        description: One journey to work per jtwid.
+      - name: journey_to_education
+        description: One journey to education per jteid.

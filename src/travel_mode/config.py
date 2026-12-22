@@ -6,8 +6,8 @@ prediction from target leakage.
 
 - PROFILE  : who the traveller is (household + demographics). Known long
              before any trip is taken.
-- CONTEXT  : trip context that a transport planner could know a-priori
-             (origin/destination purpose, departure time, distance).
+- CONTEXT  : legacy trip context. The diary sequence and routed distance
+             may be unavailable before departure. V2 excludes both.
 - OUTCOME  : quantities that are only realised *because of* the chosen mode
              (actual trip duration / travel time). These are leakage for a
              mode-choice model: a 40-minute, 2 km trip is "obviously" walking.
@@ -15,6 +15,7 @@ prediction from target leakage.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # --------------------------------------------------------------------------- #
@@ -26,7 +27,8 @@ DATASETS_DIR = ROOT / "datasets"
 PREPROCESSED_DIR = ROOT / "preprocessed_data"
 CLEAN_DATA_PATH = PREPROCESSED_DIR / "clean_full_data.csv"
 
-ARTIFACTS_DIR = ROOT / "artifacts"
+# Keep legacy commands intact while allowing an isolated v1 reproduction.
+ARTIFACTS_DIR = Path(os.getenv("VISTA_V1_ARTIFACTS") or ROOT / "artifacts")
 MODELS_DIR = ARTIFACTS_DIR / "models"
 METRICS_DIR = ARTIFACTS_DIR / "metrics"
 FIGURES_DIR = ARTIFACTS_DIR / "figures"
@@ -70,8 +72,8 @@ def feature_set(name: str) -> tuple[list[str], list[str]]:
     ----------
     name : {"profile", "pretrip", "all"}
         - profile : household + demographics only.
-        - pretrip : profile + a-priori trip context (the realistic,
-                    leakage-free prediction scenario).
+        - pretrip : profile + historical trip context, including uncertain
+                    distance and trip sequence fields.
         - all     : pretrip + mode-dependent trip outcomes (leakage; inflates
                     accuracy and is used as a cautionary baseline).
     """

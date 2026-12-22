@@ -17,6 +17,7 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.class_weight import compute_sample_weight
@@ -39,12 +40,13 @@ def cross_val_macro_f1(
     for train_idx, val_idx in skf.split(X, y):
         X_tr, X_val = X.iloc[train_idx], X.iloc[val_idx]
         y_tr, y_val = y[train_idx], y[val_idx]
+        fold_pipeline = clone(pipeline)
         if needs_sample_weight:
             sw = compute_sample_weight("balanced", y_tr)
-            pipeline.fit(X_tr, y_tr, model__sample_weight=sw)
+            fold_pipeline.fit(X_tr, y_tr, model__sample_weight=sw)
         else:
-            pipeline.fit(X_tr, y_tr)
-        y_hat = pipeline.predict(X_val)
+            fold_pipeline.fit(X_tr, y_tr)
+        y_hat = fold_pipeline.predict(X_val)
         scores.append(
             evaluate.compute_metrics(y_val, y_hat)["macro_f1"]
         )
@@ -65,6 +67,14 @@ def build_schema(X: pd.DataFrame, numeric, categorical) -> dict:
         values = sorted(v for v in X[col].dropna().astype(str).unique())
         schema["categorical"][col] = values
     return schema
+
+
+def rank_by_cv(results: pd.DataFrame) -> pd.DataFrame:
+    """Use the same deterministic ordering for persistence and every export."""
+    return results.sort_values(
+        ["feature_set", "cv_macro_f1", "model"], ascending=[True, False, True],
+        ignore_index=True,
+    )
 
 
 def run_feature_set(
@@ -102,13 +112,22 @@ def run_feature_set(
         else:
             pipe.fit(X_train, y_train)
 
-        y_pred = pipe.predict(X_test)
-        metrics = evaluate.compute_metrics(y_test, y_pred)
-        metrics.update(
-            {"model": name, "feature_set": feature_set_name, "cv_macro_f1": cv_mean, "cv_macro_f1_std": cv_std}
-        )
-        rows.append(metrics)
         fitted[name] = pipe
+        rows.append({
+            "model": name, "feature_set": feature_set_name,
+            "cv_macro_f1": cv_mean, "cv_macro_f1_std": cv_std,
+        })
+
+    # Freeze selection before computing the historical test-set comparison.
+    ranked = rank_by_cv(pd.DataFrame(rows))
+    best_name = ranked.iloc[0]["model"]
+    results = []
+    for row in ranked.to_dict(orient="records"):
+        name = row["model"]
+        cv_mean, cv_std = row["cv_macro_f1"], row["cv_macro_f1_std"]
+        y_pred = fitted[name].predict(X_test)
+        metrics = evaluate.compute_metrics(y_test, y_pred)
+        results.append({**metrics, **row, "selected_by_cv": name == best_name})
 
         print(
             f"  {name:<20} CV macro-F1={cv_mean:.3f}±{cv_std:.3f} | "
@@ -124,13 +143,12 @@ def run_feature_set(
             config.METRICS_DIR / f"{feature_set_name}_{name.replace(' ', '_').lower()}_report.csv"
         )
 
-    results = pd.DataFrame(rows).sort_values("macro_f1", ascending=False).reset_index(drop=True)
+    results = pd.DataFrame(results)
     results.to_csv(
         config.METRICS_DIR / f"{feature_set_name}_model_comparison.csv", index=False
     )
 
     # Persist the best model + figures for this feature set.
-    best_name = results.iloc[0]["model"]
     best_pipe = fitted[best_name]
     y_pred_best = best_pipe.predict(X_test)
 
@@ -162,7 +180,7 @@ def run_feature_set(
         "numeric": numeric,
         "categorical": categorical,
         "class_names": class_names,
-        "schema": build_schema(X, numeric, categorical),
+        "schema": build_schema(X_train, numeric, categorical),
     }
     joblib.dump(bundle, config.MODELS_DIR / f"best_model_{feature_set_name}.joblib")
     print(f"  -> saved best model: {best_name}")
@@ -198,22 +216,17 @@ def main() -> None:
         run_feature_set(name, include_xgb, args.cv, args.rebuild) for name in sets
     ]
 
-    summary = pd.concat(all_results, ignore_index=True)
+    summary = rank_by_cv(pd.concat(all_results, ignore_index=True))
     summary.to_csv(config.METRICS_DIR / "summary_all.csv", index=False)
 
     if args.experiment:
         evaluate.plot_feature_set_comparison(
             summary, config.FIGURES_DIR / "feature_set_comparison.png"
         )
-        # Headline JSON for the README / demo.
-        headline = (
-            summary.sort_values(["feature_set", "macro_f1"], ascending=[True, False])
-            .groupby("feature_set")
-            .first()
-            .reset_index()[
-                ["feature_set", "model", "accuracy", "balanced_accuracy", "macro_f1"]
-            ]
-        )
+        headline = summary.loc[
+            summary["selected_by_cv"],
+            ["feature_set", "model", "cv_macro_f1", "accuracy", "balanced_accuracy", "macro_f1"],
+        ]
         headline.to_csv(config.METRICS_DIR / "headline.csv", index=False)
         print("\nHEADLINE (best model per feature set):")
         print(headline.to_string(index=False))

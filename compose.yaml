@@ -1,0 +1,89 @@
+name: vista-local
+x-runtime: &runtime
+  build: .
+  image: vista-local-runtime:cpu
+  environment: &env
+    PGHOST: vista-db
+    PGPORT: "5432"
+    PGUSER: vista
+    PGPASSWORD: local-vista-demo
+    PGDATABASE: vista
+    DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    VISTA_RELEASE: ${VISTA_RELEASE:-}
+    OMP_NUM_THREADS: "3"
+    OPENBLAS_NUM_THREADS: "1"
+  volumes:
+    - ./tests:/project/tests:ro
+    - ./pytest.ini:/project/pytest.ini:ro
+    - ./conftest.py:/project/conftest.py:ro
+    - ./src:/project/src:ro
+    - ./app:/project/app:ro
+    - ./warehouse:/project/warehouse:ro
+    - ./datasets:/project/datasets:ro
+    - ./preprocessed_data:/project/preprocessed_data:ro
+    - ./artifacts/metrics:/project/artifacts/metrics:ro
+    - ${VISTA_MODELS_DIR:-./artifacts/v2}:/project/artifacts/v2
+  depends_on:
+    vista-db:
+      condition: service_healthy
+
+services:
+  vista-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vista
+      POSTGRES_PASSWORD: local-vista-demo
+      POSTGRES_DB: vista
+    ports:
+      - "127.0.0.1:${VISTA_DB_PORT:-55438}:5432"
+    volumes:
+      - warehouse_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vista -d vista"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  pipeline:
+    <<: *runtime
+    command: python -m src.vista run
+    profiles: [tools]
+  dashboard:
+    <<: *runtime
+    command: python -m streamlit run app/dashboard.py --server.address=0.0.0.0
+    ports:
+      - "127.0.0.1:${VISTA_UI_PORT:-8501}:8501"
+    profiles: [ui]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+
+  airflow:
+    <<: *runtime
+    image: vista-local-airflow
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    profiles: [airflow]
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local && airflow dags list-runs -d vista_snapshot"]
+      start_period: 20s
+      interval: 20s
+      timeout: 30s
+      retries: 6
+    environment:
+      <<: *env
+      PATH: /opt/scheduler/bin:/usr/local/bin:/usr/bin:/bin
+    volumes:
+      - ./src:/project/src:ro
+      - ./dags:/project/dags:ro
+      - ./warehouse:/project/warehouse:ro
+      - ./datasets:/project/datasets:ro
+      - ${VISTA_MODELS_DIR:-./artifacts/v2}:/project/artifacts/v2
+      - scheduler_data:/opt/airflow
+
+volumes:
+  scheduler_data:
+  warehouse_data:

@@ -4,8 +4,7 @@ Run with:
     streamlit run app/streamlit_app.py
 
 Loads a trained pipeline, lets the user describe a traveller + trip, then
-predicts the travel mode with calibrated-looking probabilities and a SHAP
-explanation of *why*.
+shows model scores and local SHAP contributions for the selected v1 model.
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ st.set_page_config(page_title="Travel Mode Predictor", page_icon="🚗", layout=
 
 FRIENDLY = {
     "profile": "Profile only (who the traveller is)",
-    "pretrip": "Pre-trip (realistic, leakage-free)",
+    "pretrip": "Historical pretrip (includes diary distance and sequence)",
     "all": "All features (includes leakage – for comparison)",
 }
 
@@ -78,8 +77,8 @@ def explain_prediction(bundle, X_row: pd.DataFrame, pred_idx: int):
 
 st.title("🚗 VISTA Travel Mode Predictor")
 st.caption(
-    "Predict how a Melbourne traveller will get around — Car, Public Transport, "
-    "Walking or Cycling — from household, demographic and trip-context attributes."
+    "Explore a historical trip-level model for VISTA travellers. Scores are uncalibrated. "
+    "The pretrip model uses recorded distance and trip sequence, which may be unknown before departure."
 )
 
 feature_set = st.sidebar.selectbox(
@@ -131,17 +130,17 @@ if st.button("Predict travel mode", type="primary"):
         )
         st.bar_chart(proba_df)
     with right:
-        st.markdown("### Why? (SHAP contributions)")
+        st.markdown("### Local SHAP contributions")
         try:
             contrib = explain_prediction(bundle, X_row, pred_idx)
             contrib = contrib.set_index("feature")
             st.bar_chart(contrib)
             st.caption(
-                "Positive values push the prediction towards the chosen mode; "
-                "negative values push against it."
+                "Positive values favour the selected class in this v1 model. "
+                "Negative values push against it. These associations do not establish cause and effect."
             )
-        except Exception as exc:  # pragma: no cover
-            st.info(f"SHAP explanation unavailable: {exc}")
+        except Exception:  # pragma: no cover
+            st.info("SHAP is unavailable for this model or package version.")
 
 st.sidebar.markdown("---")
 st.sidebar.caption(

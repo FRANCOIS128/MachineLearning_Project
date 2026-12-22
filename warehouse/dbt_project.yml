@@ -1,0 +1,13 @@
+name: vista
+profile: vista
+version: '2.0.0'
+config-version: 2
+flags:
+  send_anonymous_usage_stats: false
+models:
+  vista:
+    +materialized: table
+    intermediate:
+      +materialized: view
+    staging:
+      +materialized: view

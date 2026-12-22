@@ -1,7 +1,7 @@
 """SHAP explainability for the trained tree model.
 
 Produces a global feature-importance bar chart (mean |SHAP| across classes and
-samples) and, for the demo, a helper to explain a single prediction.
+samples) over the v1 data, including training rows. Describes associations only.
 
 Usage
 -----
@@ -88,7 +88,7 @@ def main() -> None:
     out = config.FIGURES_DIR / f"{args.feature_set}_shap_importance.png"
     plot_global_importance(
         importance,
-        f"SHAP global feature importance — {bundle['model_name']} ({args.feature_set})",
+        f"V1 sampled SHAP associations — {bundle['model_name']} ({args.feature_set})",
         out,
     )
     print(f"Saved SHAP importance figure: {out}")

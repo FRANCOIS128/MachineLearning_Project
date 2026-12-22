@@ -1,0 +1,292 @@
+{
+  "batch_id": "38cca5a5636385f967700a89fd6b412f4f5cdb5b0b64d2cfa620a52933ebea1a",
+  "model": "XGBoost",
+  "features": [
+    "hhsize",
+    "totalvehs",
+    "veh_per_capita",
+    "hhinc_group",
+    "dwelltype",
+    "owndwell",
+    "sex",
+    "agegroup",
+    "relationship",
+    "carlicence",
+    "anywork",
+    "origpurp1",
+    "destpurp1",
+    "time_period",
+    "day_type"
+  ],
+  "labels": [
+    "Car",
+    "Cycling",
+    "Public Transport",
+    "Walking"
+  ],
+  "seed": 42,
+  "smoke": false,
+  "split": {
+    "overlap": 0,
+    "train_trips": 19264,
+    "train_households": 2184,
+    "train_support": {
+      "Car": 15145,
+      "Walking": 2963,
+      "Public Transport": 891,
+      "Cycling": 265
+    },
+    "test_trips": 4935,
+    "test_households": 546,
+    "test_support": {
+      "Car": 3851,
+      "Walking": 723,
+      "Public Transport": 289,
+      "Cycling": 72
+    }
+  },
+  "folds": [
+    {
+      "overlap": 0,
+      "train_trips": 15411,
+      "train_households": 1747,
+      "train_support": {
+        "Car": 12125,
+        "Walking": 2361,
+        "Public Transport": 693,
+        "Cycling": 232
+      },
+      "test_trips": 3853,
+      "test_households": 437,
+      "test_support": {
+        "Car": 3020,
+        "Walking": 602,
+        "Public Transport": 198,
+        "Cycling": 33
+      }
+    },
+    {
+      "overlap": 0,
+      "train_trips": 15489,
+      "train_households": 1753,
+      "train_support": {
+        "Car": 12152,
+        "Walking": 2428,
+        "Public Transport": 697,
+        "Cycling": 212
+      },
+      "test_trips": 3775,
+      "test_households": 431,
+      "test_support": {
+        "Car": 2993,
+        "Walking": 535,
+        "Public Transport": 194,
+        "Cycling": 53
+      }
+    },
+    {
+      "overlap": 0,
+      "train_trips": 15334,
+      "train_households": 1742,
+      "train_support": {
+        "Car": 12147,
+        "Walking": 2298,
+        "Public Transport": 691,
+        "Cycling": 198
+      },
+      "test_trips": 3930,
+      "test_households": 442,
+      "test_support": {
+        "Car": 2998,
+        "Walking": 665,
+        "Public Transport": 200,
+        "Cycling": 67
+      }
+    },
+    {
+      "overlap": 0,
+      "train_trips": 15562,
+      "train_households": 1746,
+      "train_support": {
+        "Car": 12204,
+        "Walking": 2389,
+        "Public Transport": 754,
+        "Cycling": 215
+      },
+      "test_trips": 3702,
+      "test_households": 438,
+      "test_support": {
+        "Car": 2941,
+        "Walking": 574,
+        "Public Transport": 137,
+        "Cycling": 50
+      }
+    },
+    {
+      "overlap": 0,
+      "train_trips": 15260,
+      "train_households": 1748,
+      "train_support": {
+        "Car": 11952,
+        "Walking": 2376,
+        "Public Transport": 729,
+        "Cycling": 203
+      },
+      "test_trips": 4004,
+      "test_households": 436,
+      "test_support": {
+        "Car": 3193,
+        "Walking": 587,
+        "Public Transport": 162,
+        "Cycling": 62
+      }
+    }
+  ],
+  "cv": {
+    "Majority": {
+      "mean": 0.22007441470684497,
+      "std": 0.0019843142505329104,
+      "scores": [
+        0.21970027644405646,
+        0.22111406619385343,
+        0.21636836027713627,
+        0.22136083094987205,
+        0.22182853966930666
+      ]
+    },
+    "Logistic Regression": {
+      "mean": 0.32624046433135045,
+      "std": 0.010435545204457972,
+      "scores": [
+        0.3102754955128434,
+        0.3264980714901283,
+        0.3425630472189036,
+        0.322546080397105,
+        0.32931962703777207
+      ]
+    },
+    "Random Forest": {
+      "mean": 0.36574704275471304,
+      "std": 0.005707625154107722,
+      "scores": [
+        0.36480462946316305,
+        0.35626455898899223,
+        0.365138623229924,
+        0.3689353892537306,
+        0.3735920128377551
+      ]
+    },
+    "XGBoost": {
+      "mean": 0.3744450452979042,
+      "std": 0.008129218001847956,
+      "scores": [
+        0.377811265395009,
+        0.36909338448990586,
+        0.3628084633992767,
+        0.3756766557750127,
+        0.38683545743031683
+      ]
+    }
+  },
+  "ablations": {
+    "strict": {
+      "mean": 0.3744450452979042,
+      "std": 0.008129218001847956,
+      "scores": [
+        0.377811265395009,
+        0.36909338448990586,
+        0.3628084633992767,
+        0.3756766557750127,
+        0.38683545743031683
+      ]
+    },
+    "cumdist": {
+      "mean": 0.49116127817373123,
+      "std": 0.01593974869118721,
+      "scores": [
+        0.5043481213232441,
+        0.5019031904582569,
+        0.48777878672948116,
+        0.46141276813920373,
+        0.5003635242184702
+      ]
+    },
+    "tripno": {
+      "mean": 0.3787701220091118,
+      "std": 0.005408880652565705,
+      "scores": [
+        0.3727617692987821,
+        0.38527649838850364,
+        0.3755399251091307,
+        0.3749554675389765,
+        0.38531694971016617
+      ]
+    },
+    "cumdist+tripno": {
+      "mean": 0.48921212705943284,
+      "std": 0.013598784204907765,
+      "scores": [
+        0.4987048278040286,
+        0.49812050930932594,
+        0.4860715782749036,
+        0.463849699642369,
+        0.49931402026653743
+      ]
+    }
+  },
+  "accuracy": 0.6334346504559271,
+  "balanced_accuracy": 0.4407781289084315,
+  "macro_f1": 0.3788815471280302,
+  "confusion_matrix": [
+    [
+      2640,
+      156,
+      393,
+      662
+    ],
+    [
+      24,
+      8,
+      20,
+      20
+    ],
+    [
+      86,
+      15,
+      147,
+      41
+    ],
+    [
+      295,
+      26,
+      71,
+      331
+    ]
+  ],
+  "per_class": {
+    "Car": {
+      "precision": 0.8669950738916257,
+      "recall": 0.6855362243573098,
+      "f1": 0.765661252900232,
+      "support": 3851
+    },
+    "Cycling": {
+      "precision": 0.03902439024390244,
+      "recall": 0.1111111111111111,
+      "f1": 0.05776173285198556,
+      "support": 72
+    },
+    "Public Transport": {
+      "precision": 0.2329635499207607,
+      "recall": 0.5086505190311419,
+      "f1": 0.31956521739130433,
+      "support": 289
+    },
+    "Walking": {
+      "precision": 0.31404174573055027,
+      "recall": 0.4578146611341632,
+      "f1": 0.3725379853685988,
+      "support": 723
+    }
+  }
+}

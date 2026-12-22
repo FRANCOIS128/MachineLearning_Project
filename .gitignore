@@ -20,3 +20,13 @@ artifacts/models/*.joblib
 # IDE
 .vscode/
 .idea/
+
+# VISTA 2 local runs, private models and dbt scratch
+.local-v2/
+artifacts/v2/
+output/playwright/
+.playwright-cli/
+warehouse/target/
+warehouse/logs/
+warehouse/.user.yml
+warehouse/dbt_packages/

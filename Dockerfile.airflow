@@ -1,0 +1,7 @@
+FROM vista-local-runtime:cpu
+# Airflow has its own interpreter. All data tasks use the same runtime as the CLI.
+RUN python -m venv /opt/scheduler && uv pip install --python /opt/scheduler/bin/python --no-cache apache-airflow==2.11.0
+ENV AIRFLOW_HOME=/opt/airflow AIRFLOW__CORE__LOAD_EXAMPLES=False \
+    AIRFLOW__CORE__DAGS_FOLDER=/project/dags AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False \
+    AIRFLOW__CORE__EXECUTOR=SequentialExecutor AIRFLOW__CORE__UNIT_TEST_MODE=False
+CMD ["/bin/sh", "-ec", "/opt/scheduler/bin/airflow db migrate && exec /opt/scheduler/bin/airflow scheduler"]

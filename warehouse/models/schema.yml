@@ -1,0 +1,141 @@
+version: 2
+
+models:
+  - name: stg_household
+    description: Household records with normalized IDs and typed household counts.
+  - name: stg_person
+    description: Respondents keyed by persid within the batch, including non-travellers.
+  - name: stg_trips
+    description: Every linked trip, assigned one mode and an explicit reason for any ML exclusion.
+  - name: stg_stops
+    description: A movement to a stop with its parent tripid.
+  - name: stg_journey_to_work
+    description: A journey to work, preserving the two stop IDs.
+  - name: stg_journey_to_education
+    description: A journey to education, preserving the two stop IDs.
+  - name: int_stop_counts
+    description: One count for each batch and trip with stops.
+  - name: int_trips
+    description: All trips with survey-day and civil hour, period and stop counts.
+  - name: int_trip_groups
+    description: Additive mode totals for the 16 dimension combinations within a batch.
+
+  - name: dim_household
+    description: One row per household and batch including residence and vehicles per person.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [hhid]
+
+  - name: dim_person
+    description: One row per person and batch, linked to one household.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [persid]
+      - belongs_to:
+          arguments:
+            parent: ref('dim_household')
+            keys: [hhid]
+
+  - name: fct_trip
+    description: One row per trip and batch, including all modes and one expansion weight.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [tripid]
+      - belongs_to:
+          arguments:
+            parent: ref('dim_person')
+            keys: [hhid, persid]
+      - belongs_to:
+          arguments:
+            parent: ref('dim_household')
+            keys: [hhid, home_region, day_type]
+    columns:
+      - name: travel_mode
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Car, Cycling, Public Transport, Walking, Other]
+      - name: day_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Weekday, Weekend]
+
+  - name: fct_stop
+    description: One row per stop and batch. No repeated trip weight.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [stopid]
+      - belongs_to:
+          arguments:
+            parent: ref('fct_trip')
+            keys: [hhid, persid, tripid]
+
+  - name: fct_journey_to_work
+    description: One row per work journey and batch. Its endpoints belong to the same person.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [jtwid]
+      - belongs_to:
+          arguments:
+            parent: ref('fct_stop')
+            keys: [hhid, persid]
+            endpoint: start_stopid
+      - belongs_to:
+          arguments:
+            parent: ref('fct_stop')
+            keys: [hhid, persid]
+            endpoint: end_stopid
+
+  - name: fct_journey_to_education
+    description: One row per education journey and batch, independent of work journeys.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [jteid]
+      - belongs_to:
+          arguments:
+            parent: ref('fct_stop')
+            keys: [hhid, persid]
+            endpoint: start_stopid
+      - belongs_to:
+          arguments:
+            parent: ref('fct_stop')
+            keys: [hhid, persid]
+            endpoint: end_stopid
+
+  - name: mart_ml_features
+    description: One row per eligible four-class trip and batch, without survey weights.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [tripid]
+
+  - name: mart_mode_share
+    description: Mode shares within a residence, day, departure period and purpose slice. Null dimensions roll up.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [home_region, day_type, time_period, trip_purpose, travel_mode]
+            nullable: [home_region, day_type, time_period, trip_purpose]
+
+  - name: mart_trip_complexity
+    description: Single-stop and multi-stop counts per slice, with one denominator across modes.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [home_region, day_type, time_period, trip_purpose]
+            nullable: [home_region, day_type, time_period, trip_purpose]
+
+  - name: mart_data_quality
+    description: One count per diagnostic and detail within a batch.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [metric, detail]

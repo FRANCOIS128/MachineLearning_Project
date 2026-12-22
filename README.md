@@ -1,139 +1,66 @@
-# 🚗 VISTA Travel Mode Prediction
+# VISTA 2.0 · Travel Analytics & Mode Prediction
 
-> Predicting how Melbourne residents travel — **Car, Public Transport, Walking, or Cycling** — from household, demographic and trip attributes, using the Victorian Integrated Survey of Travel and Activity (VISTA 2023–24).
+A local PostgreSQL and dbt warehouse for six Victorian travel survey tables. Explore **24,457 trips**, compare sample and survey-weighted mode shares, then test how well a model predicts the choices of households it has never seen.
 
-![CI](https://github.com/FRANCOIS128/vista-travel-mode-prediction/actions/workflows/ci.yml/badge.svg)
-![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-orange)
+[Findings and SQL](docs/findings.md) · [Warehouse and ERD](docs/warehouse.md) · [Model evaluation](docs/model.md) · [Validation](docs/validation.md) · [Runbook](docs/runbook.md)
 
-An end-to-end machine-learning pipeline on ~24,000 real trips: data cleaning and merging, feature engineering, model training and comparison, SHAP explainability, and an interactive Streamlit demo. Understanding travel-mode choice supports transport planning and decarbonisation — which households can shift away from cars, where public-transport investment pays off, and how demographics shape behaviour.
+![Live local Streamlit overview showing sample sizes, regional mode shares and the effect of survey weights](docs/dashboard.png)
 
+## Run locally
 
----
-
-## 📈 Results
-
-The best model is **XGBoost**, trained with class-balanced weighting and validated with stratified 5-fold cross-validation. On the held-out test set:
-
-| Metric | Score |
-|---|---:|
-| Accuracy | 0.80 |
-| Balanced accuracy | 0.75 |
-| Macro-F1 | 0.61 |
-
-Because Cars make up ~78% of trips, raw accuracy is misleading, so **macro-F1 / balanced accuracy** are the headline metrics. Class-balanced weighting substantially improves recall on the rare modes:
-
-| Travel mode | Precision | Recall | F1 |
-|---|---:|---:|---:|
-| Car | 0.96 | 0.79 | 0.87 |
-| Walking | 0.62 | 0.88 | 0.73 |
-| Public Transport | 0.33 | 0.73 | 0.46 |
-| Cycling | 0.28 | 0.60 | 0.38 |
-
-<p align="center">
-  <img src="artifacts/figures/pretrip_confusion_matrix.png" width="48%"/>
-  <img src="artifacts/figures/pretrip_per_class.png" width="48%"/>
-</p>
-
-## 🏁 Model comparison
-
-Logistic Regression, Random Forest and XGBoost are compared on the same preprocessing pipeline. XGBoost wins on macro-F1; Logistic Regression is a solid, interpretable baseline.
-
-![Model comparison](artifacts/figures/pretrip_model_comparison.png)
-
-## 🧠 What drives the prediction (SHAP)
-
-Global SHAP importance shows trip distance dominates, followed by vehicle ownership, sex, trip purpose and departure time — all intuitive, planning-relevant drivers.
-
-![SHAP importance](artifacts/figures/pretrip_shap_importance.png)
-
-## 🖥️ Interactive demo
-
-A Streamlit app lets you describe a traveller + trip and get a live prediction with class probabilities and a per-prediction SHAP explanation:
+From the repository root with Docker Compose v2, Make and the included CSVs, run
 
 ```bash
-streamlit run app/streamlit_app.py
+make demo
 ```
 
----
-
-## 🔬 Methodology highlights
-
-- **Feature engineering** — merges household / person / trip tables; engineers vehicles-per-capita and time-of-day period; maps raw link modes to four target classes.
-- **Leakage-safe preprocessing** — imputation, scaling and one-hot encoding live inside a scikit-learn `Pipeline`, fit on training folds only.
-- **Imbalance handling** — class-balanced weighting; macro-F1 and balanced accuracy as primary metrics.
-- **Honest validation** — stratified 5-fold cross-validation alongside held-out test metrics.
-- **Model comparison** — Logistic Regression vs Random Forest vs XGBoost.
-- **Interpretability** — SHAP for global drivers and per-prediction explanations.
-- **Reproducibility & engineering** — fixed seeds, CLI, unit/integration tests, CI.
-
-### Feature availability (avoiding optimistic results)
-
-Trip *durations* (`triptime` / `travtime`) are only known **after** the mode is chosen, so the pipeline supports feature sets grouped by when information is available — `profile` (who the traveller is), `pretrip` (everything knowable before the trip, the default), and `all` (adds realised durations). The reported results use the realistic `pretrip` set; the `all` set scores higher but relies on post-hoc information, so it is kept only as a reference baseline.
-
-| Feature set | Accuracy | Balanced Acc. | Macro-F1 |
-|---|---:|---:|---:|
-| `profile` | 0.66 | 0.68 | 0.47 |
-| `pretrip` *(reported)* | 0.80 | 0.75 | 0.61 |
-| `all` *(reference)* | 0.93 | 0.86 | 0.79 |
-
-## 🗂️ Project structure
-
-```
-.
-├── src/travel_mode/          # Installable, tested pipeline
-│   ├── config.py             # Paths + feature groups
-│   ├── data.py               # Load/merge raw VISTA tables + feature engineering
-│   ├── preprocessing.py      # ColumnTransformer (impute / scale / one-hot)
-│   ├── modeling.py           # Imbalance-aware LR / RF / XGBoost
-│   ├── evaluate.py           # Macro-F1 / balanced-accuracy metrics + figures
-│   ├── explain.py            # SHAP global importance
-│   └── train.py              # CLI orchestrator (CV, model selection, persistence)
-├── app/streamlit_app.py      # Interactive prediction demo
-├── tests/                    # pytest unit + integration tests
-├── artifacts/                # Generated models, metrics, figures
-├── datasets/                 # Raw VISTA CSVs
-├── .github/workflows/ci.yml  # CI: install + tests on 3.11 / 3.12
-└── requirements.txt
-```
-
-> `data_cleaning.py`, `correlation_analysis.py`, `clustering_analysis.py` and
-> `model_training.py` are the original coursework scripts, kept for provenance.
-> The `src/` package is the refactored, production-style pipeline.
-
-## 🚀 Quickstart
+Open [the dashboard](http://127.0.0.1:8501). The command starts PostgreSQL, builds and checks the warehouse, publishes the views in one transaction, trains the classifier and starts Streamlit. The first image build needs package downloads. Data stays on local volumes and read-only input mounts. No cloud account or Airflow installation is required.
 
 ```bash
-# 1. Install
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# 2. Train (default = the realistic 'pretrip' feature set)
-python -m src.travel_mode.train --feature-set pretrip
-
-# 3. Explainability
-python -m src.travel_mode.explain --feature-set pretrip
-
-# 4. Launch the interactive demo
-streamlit run app/streamlit_app.py
-
-# 5. Run the test suite
-pytest
+make test          # Legacy tests, model selection, grouped evaluation and UI
+make integration   # Synthetic revisions, dbt, incident recovery and ML smoke
+make full-test     # Separate local regression against the 69f06e1 snapshot
+make down          # Stop services and retain the named volumes
 ```
 
-Compare all feature sets: `python -m src.travel_mode.train --experiment`.
-Rebuild the clean table from raw CSVs: add `--rebuild`.
+For analytics only, run `make run` followed by `make dashboard`. Use `make train` separately when you want predictions. Refreshing a page never trains a model.
 
-## 📊 Data
+Screenshots from the local run · [Trip complexity](docs/complexity.png) · [Data quality](docs/quality.png) · [Model evaluation](docs/evaluation.png)
 
-VISTA 2023–24 (Victorian Government open data): household, person and trip tables, merged on household/person IDs to ~24k trips across four travel modes. See `descriptions/` for the official data dictionaries.
+## How the data moves
 
-## 🧪 Tech stack
+```mermaid
+flowchart LR
+  CSV[Six VISTA CSVs] --> I[Python validation and COPY]
+  I --> R[(PostgreSQL raw and audit)]
+  R --> D[dbt staging and intermediate]
+  D --> M[Isolated facts and marts]
+  M --> G{dbt tests and Pandas checks}
+  G -->|Pass| V[Atomic publication]
+  G -->|Fail| F[Keep prior views]
+  V --> S[Streamlit]
+  V --> T[Household grouped training]
+  T --> B[Local model and scores]
+  B --> S
+  A[Optional Airflow] -. runs the same CLI .-> I
+```
 
-`Python` · `pandas` · `scikit-learn` · `XGBoost` · `SHAP` · `Streamlit` · `matplotlib` / `seaborn` · `pytest` · `GitHub Actions`
+Input hashes identify a survey snapshot. Each rebuild has its own schema. The CLI aggregates Stops by trip before the join and keeps both journey types at journey grain. See [the dbt lineage, keys and denominators](docs/warehouse.md) and [a measured query plan](docs/query-plan.md).
 
-## 🔭 Limitations & future work
+## Three results you can reproduce
 
-- Geography (origin/destination LGA) is not yet used; spatial features and accessibility-to-PT measures would likely help public-transport recall.
-- Survey weights (`trippoststratweight`) are ignored; incorporating them would make estimates population-representative.
-- Probability calibration and a cost-sensitive decision layer would suit real planning use.
+| Reviewer question | Verified on the 2023–24 extract |
+|---|---|
+| How does mode share vary? | Among Greater Melbourne residents, weighted public transport share was **6.51% on weekdays** and **2.61% on weekends**. Weighting raised the Shepparton SA4 weekend car estimate from 91.20% to 92.31% across 432 sampled trips. |
+| Which trips have multiple segments? | **1,769** trips had at least two stop rows. Off-peak education had the highest rate among groups with at least 100 trips, 122/528. A direct join would inflate total trip weight by **15.17%**. The published fact preserves 24,457 trips and 16,593,774.91 total weight. |
+| Can the model generalise to new households? | XGBoost selected by five-fold household CV scored **0.379 Macro-F1** and **0.440 balanced accuracy** on 4,935 trips from 546 unseen households in Compose. It detected only **9 of 72** cycling trips. [Confusion matrix and sensitivity analysis](docs/model.md) |
+
+The all-mode dashboard includes Other. The separate ML mart contains 24,199 trips across four classes, including School Bus under Public Transport. In v1's random trip split, 4,801 of 4,840 test trips came from households also present in training. Its historical 0.610 Macro-F1 and 0.752 balanced accuracy also used recorded distance and trip sequence. Both the evaluation design and inputs changed.
+
+## Data and project history
+
+The [Victorian Government VISTA catalogue](https://discover.data.vic.gov.au/dataset/victorian-integrated-survey-of-travel-and-activity-vista) and [six archived dictionaries](descriptions/) describe the July 2023–June 2024 survey. The archived metadata lists Creative Commons Attribution 4.0 International. This project groups the original modes, derives time periods and computes estimates from the supplied extract. [File fingerprints and scope](docs/validation.md) identify the exact inputs.
+
+`homeregion_ASGS` describes **residence**. The extract covers 22,127 trips by Greater Melbourne residents and 2,330 by Shepparton SA4 residents. Use `origlga` and `destlga` for trip endpoints. Survey weights give descriptive point estimates. Small groups can be unstable, and the analysis does not establish causal effects.
+
+The [course report](Report_first_edtion.pdf) credits Group W01G4 members Jizhu Yang, Francois Li, Juntao Zeng and Ning He. The original cleaning, correlation, clustering and modelling scripts, results and report remain available. The v1 Python package, classic classifiers, SHAP reports and predictor still run via [the legacy CLI](docs/model.md#historical-comparison). V2 adds the six-table warehouse, validation and recovery controls, analytics dashboard, household evaluation and optional orchestration. It also corrects v1 model selection to use training CV. The archived metrics are preserved.
