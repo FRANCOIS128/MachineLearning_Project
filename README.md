@@ -1,10 +1,14 @@
 # VISTA 2.0 · Travel Analytics & Mode Prediction
 
+**[Open the live dashboard](https://vista-travel-analytics.vercel.app/)** · [Predict a trip](https://vista-travel-analytics.vercel.app/#predict) · [View the code for the demo](demo/)
+
 A local PostgreSQL and dbt warehouse for six Victorian travel survey tables. Explore **24,457 trips**, compare sample and survey-weighted mode shares, then test how well a model predicts the choices of households it has never seen.
 
 [Findings and SQL](docs/findings.md) · [Warehouse and ERD](docs/warehouse.md) · [Model evaluation](docs/model.md) · [Validation](docs/validation.md) · [Runbook](docs/runbook.md)
 
 ![Live local Streamlit overview showing sample sizes, regional mode shares and the effect of survey weights](docs/dashboard.png)
+
+The [public demo](https://vista-travel-analytics.vercel.app/) reads a fixed export of the SQL results. Try the Work commute example or change a trip input. XGBoost runs in the browser. The local Streamlit app below reads the published PostgreSQL views directly.
 
 ## Run locally
 
@@ -42,6 +46,10 @@ flowchart LR
   V --> T[Household grouped training]
   T --> B[Local model and scores]
   B --> S
+  V --> E[Aggregate export]
+  E --> W[Static web demo]
+  B --> F[Inference parameters]
+  F --> W
   A[Optional Airflow] -. runs the same CLI .-> I
 ```
 

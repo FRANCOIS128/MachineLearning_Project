@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore travel patterns across Victoria's VISTA survey, compare weighted mode shares and try a travel mode classifier on a hypothetical trip.">
+  <meta name="theme-color" content="#edf5ff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'">
+  <title>VISTA · Travel analytics</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preload" href="./survey.json" as="fetch" crossorigin>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header>
+    <div class="shell mast">
+      <a class="brand" href="#overview"><img src="./icon.svg" width="38" alt="">VISTA</a>
+      <nav aria-label="Explore"></nav>
+      <div class="actions">
+        <a class="github" aria-label="View source on GitHub" title="View source on GitHub" href="https://github.com/FRANCOIS128/vista-travel-mode-prediction" target="_blank" rel="noopener noreferrer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.25.8-.57v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.35-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.75.4-1.3.8-1.55-2.65-.3-5.4-1.32-5.4-5.86 0-1.3.45-2.36 1.2-3.2-.12-.3-.52-1.54.13-3.15 0 0 1-.32 3.3 1.23a11.2 11.2 0 0 1 6 0c2.26-1.55 3.27-1.23 3.27-1.23.64 1.61.24 2.85.12 3.15a4.6 4.6 0 0 1 1.23 3.2c0 4.54-2.8 5.55-5.45 5.85.45.36.82 1.08.82 2.2v3.16c0 .32.22.67.83.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        </a>
+        <a href="#predict" class="btn primary">Predict a trip <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="sky">
+      <div class="shell banner">
+        <div class="headline">
+          <div id="kicker"></div>
+          <h1>Travel overview</h1>
+          <div id="stats">Loading survey results…</div>
+        </div>
+        <img class="city" src="./melbourne.svg" alt="" width="700" height="210">
+      </div>
+    </div>
+    <div class="shell" id="page"><noscript>Enable JavaScript to explore the survey.</noscript></div>
+  </main>
+  <footer class="shell">
+    <span>Adapted from the Victorian Government’s
+      <a href="https://discover.data.vic.gov.au/dataset/victorian-integrated-survey-of-travel-and-activity-vista" target="_blank" rel="noopener noreferrer">Victorian Integrated Survey of Travel and Activity</a>
+      · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+    </span>
+    <a href="https://github.com/FRANCOIS128/vista-travel-mode-prediction/blob/main/docs/findings.md" target="_blank" rel="noopener noreferrer">Findings and SQL ↗</a>
+  </footer>
+</body>
+</html>
