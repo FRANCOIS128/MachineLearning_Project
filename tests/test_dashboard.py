@@ -32,12 +32,16 @@ def test_share_estimate_switch_and_zero_denominator(monkeypatch):
     page = AppTest.from_function(overview_page).run()
     assert not page.exception
     assert "A &amp; B" in page.get("html")[0].proto.body
-    assert "90.00%" in page.get("html")[1].proto.body
+    table = page.get("html")[1].proto.body
+    assert "90.00%" in table
+    assert "Walking · 0.00% · 0 sample trips" in table
+    assert table.index("Car ·") < table.index("Walking ·") < table.index("Other ·")
 
     page.selectbox[1].select("Work").run()
     assert "No group weight" in page.get("html")[0].proto.body
+    assert page.get("html")[1].proto.body.count("<td>—</td>") == len(dashboard.MODES)
     page.button_group(key="estimate").select("Sample").run()
-    assert "100.00%" in page.get("html")[1].proto.body
+    assert "100.00% <small>—</small>" in page.get("html")[1].proto.body
     assert not page.exception
 
 

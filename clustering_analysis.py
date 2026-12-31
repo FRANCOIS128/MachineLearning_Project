@@ -1,15 +1,48 @@
-import pandas as pd
-import numpy as np
+"""Cluster traveller profiles and individual trips for the original VISTA report."""
+
+import warnings
+
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-from sklearn.decomposition import PCA
-import warnings
-from utils.print_seperate_line import seperate_line
-from utils.features import categorize_mode, add_vehicle_per_capita
+
+from utils.aggregations import person_profiles
 from utils.data import clean_columns, ensure_numeric
+from utils.features import add_vehicle_per_capita, categorize_mode
 from utils.io import ensure_dir
-warnings.filterwarnings('ignore')
+from utils.print_seperate_line import seperate_line
+from utils.reporting import plot_cluster_sizes, plot_clusters, save_figure
+
+
+def select_cluster_count(features, title, ylabel, path):
+    print("\n   Finding optimal number of clusters...")
+    candidates = range(2, 11)
+    inertias = [
+        KMeans(n_clusters=k, random_state=42, n_init=10).fit(features).inertia_
+        for k in candidates
+    ]
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    ax.plot(list(candidates), inertias, "bo-")
+    ax.set_xlabel("Number of Clusters (k)", fontsize=12)
+    ax.set_ylabel(ylabel, fontsize=12)
+    ax.set_title(title, fontsize=14, fontweight="bold")
+    ax.grid(alpha=0.3)
+    save_figure(fig, path)
+
+    drops = -np.diff(inertias)
+    chosen = 4  # Historical fallback when the inertia curve has no clear elbow.
+    for k, drop in enumerate(drops, start=candidates.start + 1):
+        if drop < 0.1 * drops[0]:
+            chosen = k
+            break
+    print(f"   Chosen k (Elbow heuristic): {chosen}")
+    return chosen
+
+
+warnings.filterwarnings("ignore")
 
 seperate_line()
 print("SECTION 4.5: DATA CLUSTERING & PROFILING")
@@ -17,12 +50,8 @@ seperate_line()
 print("\nGoal: Identify distinct groups of travellers with similar travel behaviours")
 print("      and uncover hidden patterns in travel data.\n")
 
-# ============================================================================
-# STEP 1: LOAD AND PREPARE DATA
-# ============================================================================
 print("\n[1/6] Loading and preparing data...")
 
-# Load original datasets
 households = pd.read_csv("datasets/household_vista_2023_2024.csv")
 persons = pd.read_csv("datasets/person_vista_2023_2024.csv")
 trips = pd.read_csv("datasets/trips_vista_2023_2024.csv")
@@ -31,31 +60,24 @@ households = clean_columns(households)
 persons = clean_columns(persons)
 trips = clean_columns(trips)
 
-# Merge datasets
 persons_households = persons.merge(households, on="hhid", how="left")
 full_data = trips.merge(persons_households, on=["persid", "hhid"], how="left")
 
 full_data["travel_mode"] = full_data["linkmode"].apply(categorize_mode)
 full_data = full_data[full_data["travel_mode"].isin(["Car", "Public Transport", "Walking", "Cycling"])]
 
-# Create derived features
 full_data = add_vehicle_per_capita(full_data)
 
-# Convert numeric columns
-numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime', 
+numeric_columns = ['hhsize', 'totalvehs', 'veh_per_capita', 'triptime',
                    'travtime', 'cumdist', 'tripno']
 full_data = ensure_numeric(full_data, numeric_columns)
 
-# Create results directory
 results_dir = ensure_dir("clustering_results")
 
 print(f"   Total trips: {len(full_data)}")
 print(f"   Unique persons: {full_data['persid'].nunique()}")
 print(f"   Unique households: {full_data['hhid'].nunique()}")
 
-# ============================================================================
-# PART A: TRAVELER PROFILE CLUSTERING (PERSON-LEVEL)
-# ============================================================================
 print("\n")
 seperate_line()
 print("PART A: TRAVELER PROFILE CLUSTERING")
@@ -63,112 +85,44 @@ seperate_line()
 print("\nClustering individuals based on demographics, household characteristics,")
 print("and travel behavior patterns.\n")
 
-# Aggregate trip data to person level
-person_trip_stats = full_data.groupby('persid').agg({
-    'tripid': 'count',  # number of trips
-    'cumdist': ['mean', 'sum'],  # average and total distance
-    'travtime': 'mean',  # average travel time
-    'travel_mode': lambda x: x.mode()[0] if len(x.mode()) > 0 else 'Car'  # most common mode
-}).reset_index()
-
-person_trip_stats.columns = ['persid', 'num_trips', 'avg_distance', 'total_distance', 
-                              'avg_travtime', 'primary_mode']
-
-# Get person-level characteristics (take first occurrence)
-person_chars = full_data.groupby('persid').agg({
-    'hhsize': 'first',
-    'totalvehs': 'first',
-    'veh_per_capita': 'first',
-    'sex': 'first',
-    'agegroup': 'first',
-    'carlicence': 'first',
-    'anywork': 'first'
-}).reset_index()
-
-# Merge person characteristics with trip statistics
-person_data = person_chars.merge(person_trip_stats, on='persid', how='left')
-
-# Select features for clustering
-clustering_features = ['hhsize', 'totalvehs', 'veh_per_capita', 
+person_data = person_profiles(full_data)
+clustering_features = ['hhsize', 'totalvehs', 'veh_per_capita',
                        'num_trips', 'avg_distance', 'total_distance', 'avg_travtime']
 
-# Create feature matrix and handle missing values
-X_person = person_data[clustering_features].copy()
+X_person = person_data[clustering_features]
 X_person = X_person.fillna(X_person.median())
 
 print(f"[2/6] Person-level clustering: {len(X_person)} individuals")
 print(f"   Features used: {clustering_features}")
 
-# Standardize features
-scaler_person = StandardScaler()
-X_person_scaled = scaler_person.fit_transform(X_person)
-
-# Find optimal number of clusters using Elbow Method
-print("\n   Finding optimal number of clusters...")
-
-inertias = []
-K_range = range(2, 11)
-
-for k in K_range:
-    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
-    kmeans.fit(X_person_scaled)
-    inertias.append(kmeans.inertia_)
-
-# Plot elbow curve only
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.plot(list(K_range), inertias, 'bo-')
-ax.set_xlabel('Number of Clusters (k)', fontsize=12)
-ax.set_ylabel('Inertia (Within-cluster Sum of Squares)', fontsize=12)
-ax.set_title('Elbow Method - Traveler Profiles', fontsize=14, fontweight='bold')
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.savefig(f"{results_dir}/traveler_optimal_clusters.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/traveler_optimal_clusters.png")
-plt.close()
-
-# Choose optimal k via simple elbow heuristic based on diminishing returns
-deltas = -np.diff(inertias)
-optimal_k_person = K_range.start + 1
-if len(deltas) > 0:
-    first_drop = deltas[0]
-    elbow_index = None
-    for i, d in enumerate(deltas, start=K_range.start+1):
-        if d < 0.1 * first_drop:  # drop falls below 10% of initial improvement
-            elbow_index = i
-            break
-    optimal_k_person = elbow_index if elbow_index is not None else (K_range.start + 2)
-print(f"   Chosen k (Elbow heuristic): {optimal_k_person}")
-
-# Perform final clustering with optimal k
+X_person_scaled = StandardScaler().fit_transform(X_person)
+optimal_k_person = select_cluster_count(
+    X_person_scaled,
+    "Elbow Method - Traveler Profiles",
+    "Inertia (Within-cluster Sum of Squares)",
+    f"{results_dir}/traveler_optimal_clusters.png",
+)
 kmeans_person = KMeans(n_clusters=optimal_k_person, random_state=42, n_init=10)
-person_data['cluster'] = kmeans_person.fit_predict(X_person_scaled)
+person_data["cluster"] = kmeans_person.fit_predict(X_person_scaled)
 
-# Quality metrics removed per requirement
+print("\n[3/6] Profiling Traveler Clusters...")
 
-# Profile each cluster
-print(f"\n[3/6] Profiling Traveler Clusters...")
-
-cluster_profiles = person_data.groupby('cluster').agg({
-    'hhsize': 'mean',
-    'totalvehs': 'mean',
-    'veh_per_capita': 'mean',
-    'num_trips': 'mean',
-    'avg_distance': 'mean',
-    'total_distance': 'mean',
-    'avg_travtime': 'mean',
-    'persid': 'count'
-}).round(3)
-
-cluster_profiles.columns = ['Avg_HH_Size', 'Avg_Total_Vehicles', 'Avg_Veh_Per_Capita',
-                            'Avg_Num_Trips', 'Avg_Trip_Distance', 'Avg_Total_Distance',
-                            'Avg_Travel_Time', 'Count']
+cluster_profiles = person_data.groupby("cluster").agg(
+    Avg_HH_Size=("hhsize", "mean"),
+    Avg_Total_Vehicles=("totalvehs", "mean"),
+    Avg_Veh_Per_Capita=("veh_per_capita", "mean"),
+    Avg_Num_Trips=("num_trips", "mean"),
+    Avg_Trip_Distance=("avg_distance", "mean"),
+    Avg_Total_Distance=("total_distance", "mean"),
+    Avg_Travel_Time=("avg_travtime", "mean"),
+    Count=("persid", "count"),
+).round(3)
 
 cluster_profiles.to_csv(f"{results_dir}/traveler_cluster_profiles.csv")
 
 print("\n   Traveler Cluster Profiles:")
 print(cluster_profiles)
 
-# Get mode distribution per cluster
 mode_by_cluster = person_data.groupby(['cluster', 'primary_mode']).size().unstack(fill_value=0)
 mode_by_cluster_pct = mode_by_cluster.div(mode_by_cluster.sum(axis=1), axis=0) * 100
 mode_by_cluster_pct.to_csv(f"{results_dir}/traveler_cluster_mode_distribution.csv")
@@ -176,7 +130,6 @@ mode_by_cluster_pct.to_csv(f"{results_dir}/traveler_cluster_mode_distribution.cs
 print("\n   Primary Mode Distribution by Cluster (%):")
 print(mode_by_cluster_pct.round(2))
 
-# Assign cluster labels based on characteristics
 cluster_labels = {}
 for i in range(optimal_k_person):
     profile = cluster_profiles.loc[i]
@@ -194,9 +147,6 @@ for cluster_id, label in cluster_labels.items():
     print(f"   {label}")
     print(f"      Size: {cluster_profiles.loc[cluster_id, 'Count']:.0f} persons")
 
-# ============================================================================
-# PART B: TRIP PATTERN CLUSTERING (TRIP-LEVEL)
-# ============================================================================
 print("\n")
 seperate_line()
 print("PART B: TRIP PATTERN CLUSTERING")
@@ -204,73 +154,32 @@ seperate_line()
 print("\nClustering individual trips based on distance, duration, and mode")
 print("to uncover distinct travel patterns.\n")
 
-# Select features for trip clustering
 trip_clustering_features = ['cumdist', 'travtime', 'triptime', 'tripno']
 
-# Encode travel mode as numeric
 mode_encoding = {'Walking': 0, 'Cycling': 1, 'Public Transport': 2, 'Car': 3}
 full_data['mode_encoded'] = full_data['travel_mode'].map(mode_encoding)
 
 trip_clustering_features_with_mode = trip_clustering_features + ['mode_encoded']
 
-# Create feature matrix
-X_trip = full_data[trip_clustering_features_with_mode].copy()
-X_trip = X_trip.dropna()
+X_trip = full_data[trip_clustering_features_with_mode].dropna()
 
-# Sample for computational efficiency (optional, if dataset is too large)
 sample_size = min(10000, len(X_trip))
 X_trip_sample = X_trip.sample(n=sample_size, random_state=42)
 
 print(f"[4/6] Trip-level clustering: {len(X_trip_sample)} trips (sampled)")
 print(f"   Features used: {trip_clustering_features_with_mode}")
 
-# Standardize features
-scaler_trip = StandardScaler()
-X_trip_scaled = scaler_trip.fit_transform(X_trip_sample)
-
-# Find optimal number of clusters
-print("\n   Finding optimal number of clusters...")
-
-inertias_trip = []
-
-for k in K_range:
-    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
-    kmeans.fit(X_trip_scaled)
-    inertias_trip.append(kmeans.inertia_)
-
-# Plot elbow only
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.plot(list(K_range), inertias_trip, 'bo-')
-ax.set_xlabel('Number of Clusters (k)', fontsize=12)
-ax.set_ylabel('Inertia', fontsize=12)
-ax.set_title('Elbow Method - Trip Patterns', fontsize=14, fontweight='bold')
-ax.grid(alpha=0.3)
-plt.tight_layout()
-plt.savefig(f"{results_dir}/trip_optimal_clusters.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/trip_optimal_clusters.png")
-plt.close()
-
-# Choose optimal k via elbow heuristic similar to person-level
-deltas_trip = -np.diff(inertias_trip)
-optimal_k_trip = K_range.start + 1
-if len(deltas_trip) > 0:
-    first_drop_t = deltas_trip[0]
-    elbow_index_t = None
-    for i, d in enumerate(deltas_trip, start=K_range.start+1):
-        if d < 0.1 * first_drop_t:
-            elbow_index_t = i
-            break
-    optimal_k_trip = elbow_index_t if elbow_index_t is not None else (K_range.start + 2)
-print(f"   Chosen k (Elbow heuristic): {optimal_k_trip}")
-
-# Perform final clustering
+X_trip_scaled = StandardScaler().fit_transform(X_trip_sample)
+optimal_k_trip = select_cluster_count(
+    X_trip_scaled,
+    "Elbow Method - Trip Patterns",
+    "Inertia",
+    f"{results_dir}/trip_optimal_clusters.png",
+)
 kmeans_trip = KMeans(n_clusters=optimal_k_trip, random_state=42, n_init=10)
-X_trip_sample['cluster'] = kmeans_trip.fit_predict(X_trip_scaled)
+X_trip_sample["cluster"] = kmeans_trip.fit_predict(X_trip_scaled)
 
-# Quality metrics removed per requirement
-
-# Profile trip clusters
-print(f"\n[5/6] Profiling Trip Clusters...")
+print("\n[5/6] Profiling Trip Clusters...")
 
 trip_cluster_profiles = X_trip_sample.groupby('cluster').agg({
     'cumdist': 'mean',
@@ -280,7 +189,6 @@ trip_cluster_profiles = X_trip_sample.groupby('cluster').agg({
     'mode_encoded': lambda x: x.value_counts().index[0] if len(x) > 0 else 0
 }).round(3)
 
-# Count trips per cluster
 trip_counts = X_trip_sample['cluster'].value_counts().sort_index()
 trip_cluster_profiles['Count'] = trip_counts
 
@@ -289,19 +197,17 @@ trip_cluster_profiles.to_csv(f"{results_dir}/trip_cluster_profiles.csv")
 print("\n   Trip Cluster Profiles:")
 print(trip_cluster_profiles)
 
-# Decode mode
 mode_decode = {v: k for k, v in mode_encoding.items()}
 trip_cluster_profiles['Dominant_Mode'] = trip_cluster_profiles['mode_encoded'].apply(
     lambda x: mode_decode.get(int(round(x)), 'Unknown')
 )
 
-# Interpret clusters
 trip_cluster_labels = {}
 for i in range(optimal_k_trip):
     profile = trip_cluster_profiles.loc[i]
     dist = profile['cumdist']
     time = profile['travtime']
-    
+
     if dist < 2:
         trip_cluster_labels[i] = f"Cluster {i}: Very Short Trips"
     elif dist < 10 and time < 30:
@@ -319,86 +225,35 @@ for cluster_id, label in trip_cluster_labels.items():
     print(f"      Avg Time: {profile['travtime']:.2f} min")
     print(f"      Count: {profile['Count']:.0f} trips")
 
-# ============================================================================
-# STEP 6: VISUALIZATIONS
-# ============================================================================
-print(f"\n[6/6] Creating visualizations...")
+print("\n[6/6] Creating visualizations...")
 
-# 1. Traveler Clusters - PCA Visualization
-pca_person = PCA(n_components=2)
-X_person_pca = pca_person.fit_transform(X_person_scaled)
+plot_clusters(
+    X_person_scaled, person_data["cluster"], centers=kmeans_person.cluster_centers_,
+    title="Traveler Profile Clusters (PCA Projection)", cmap="viridis",
+    path=f"{results_dir}/traveler_clusters_pca.png",
+)
+plot_clusters(
+    X_trip_scaled, X_trip_sample["cluster"],
+    title="Trip Pattern Clusters (PCA Projection)", cmap="plasma",
+    path=f"{results_dir}/trip_clusters_pca.png",
+)
 
-fig, ax = plt.subplots(figsize=(12, 8))
-scatter = ax.scatter(X_person_pca[:, 0], X_person_pca[:, 1], 
-                     c=person_data['cluster'], cmap='viridis', 
-                     alpha=0.6, s=30)
-ax.set_xlabel(f'PC1 ({pca_person.explained_variance_ratio_[0]*100:.1f}% variance)', fontsize=12)
-ax.set_ylabel(f'PC2 ({pca_person.explained_variance_ratio_[1]*100:.1f}% variance)', fontsize=12)
-ax.set_title('Traveler Profile Clusters (PCA Projection)', fontsize=14, fontweight='bold')
-plt.colorbar(scatter, label='Cluster', ax=ax)
-
-# Add cluster centers
-centers = kmeans_person.cluster_centers_
-centers_pca = pca_person.transform(centers)
-ax.scatter(centers_pca[:, 0], centers_pca[:, 1], 
-          c='red', marker='X', s=200, edgecolors='black', linewidths=2,
-          label='Cluster Centers')
-ax.legend()
-plt.tight_layout()
-plt.savefig(f"{results_dir}/traveler_clusters_pca.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/traveler_clusters_pca.png")
-plt.close()
-
-# 2. Trip Clusters - PCA Visualization
-pca_trip = PCA(n_components=2)
-X_trip_pca = pca_trip.fit_transform(X_trip_scaled)
-
-fig, ax = plt.subplots(figsize=(12, 8))
-scatter = ax.scatter(X_trip_pca[:, 0], X_trip_pca[:, 1], 
-                     c=X_trip_sample['cluster'], cmap='plasma', 
-                     alpha=0.6, s=30)
-ax.set_xlabel(f'PC1 ({pca_trip.explained_variance_ratio_[0]*100:.1f}% variance)', fontsize=12)
-ax.set_ylabel(f'PC2 ({pca_trip.explained_variance_ratio_[1]*100:.1f}% variance)', fontsize=12)
-ax.set_title('Trip Pattern Clusters (PCA Projection)', fontsize=14, fontweight='bold')
-plt.colorbar(scatter, label='Cluster', ax=ax)
-plt.tight_layout()
-plt.savefig(f"{results_dir}/trip_clusters_pca.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/trip_clusters_pca.png")
-plt.close()
-
-# 3. Cluster Size Comparison
 fig, axes = plt.subplots(1, 2, figsize=(15, 6))
+plot_cluster_sizes(
+    axes[0], person_data["cluster"].value_counts().sort_index(),
+    title="Traveler Profile Cluster Sizes", unit="Persons", color="steelblue", offset=20,
+)
+plot_cluster_sizes(
+    axes[1], trip_counts,
+    title="Trip Pattern Cluster Sizes", unit="Trips", color="coral", offset=50,
+)
+save_figure(fig, f"{results_dir}/cluster_sizes.png")
 
-# Traveler clusters
-cluster_counts = person_data['cluster'].value_counts().sort_index()
-axes[0].bar(range(len(cluster_counts)), cluster_counts.values, color='steelblue', alpha=0.7)
-axes[0].set_xlabel('Cluster', fontsize=12)
-axes[0].set_ylabel('Number of Persons', fontsize=12)
-axes[0].set_title('Traveler Profile Cluster Sizes', fontsize=14, fontweight='bold')
-axes[0].set_xticks(range(len(cluster_counts)))
-for i, v in enumerate(cluster_counts.values):
-    axes[0].text(i, v + 20, str(v), ha='center', va='bottom')
-
-# Trip clusters
-trip_counts = X_trip_sample['cluster'].value_counts().sort_index()
-axes[1].bar(range(len(trip_counts)), trip_counts.values, color='coral', alpha=0.7)
-axes[1].set_xlabel('Cluster', fontsize=12)
-axes[1].set_ylabel('Number of Trips', fontsize=12)
-axes[1].set_title('Trip Pattern Cluster Sizes', fontsize=14, fontweight='bold')
-axes[1].set_xticks(range(len(trip_counts)))
-for i, v in enumerate(trip_counts.values):
-    axes[1].text(i, v + 50, str(v), ha='center', va='bottom')
-
-plt.tight_layout()
-plt.savefig(f"{results_dir}/cluster_sizes.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/cluster_sizes.png")
-plt.close()
-
-# 4. Feature Comparison Across Traveler Clusters
+# Feature distributions by traveller cluster
 fig, axes = plt.subplots(2, 3, figsize=(18, 12))
 axes = axes.flatten()
 
-features_to_plot = ['hhsize', 'totalvehs', 'veh_per_capita', 
+features_to_plot = ['hhsize', 'totalvehs', 'veh_per_capita',
                     'num_trips', 'avg_distance', 'avg_travtime']
 feature_labels = ['Household Size', 'Total Vehicles', 'Vehicles per Capita',
                   'Number of Trips', 'Avg Trip Distance (km)', 'Avg Travel Time (min)']
@@ -411,12 +266,8 @@ for idx, (feature, label) in enumerate(zip(features_to_plot, feature_labels)):
     axes[idx].get_figure().suptitle('')
 
 plt.suptitle('Feature Distributions Across Traveler Clusters', fontsize=16, fontweight='bold', y=1.00)
-plt.tight_layout()
-plt.savefig(f"{results_dir}/traveler_cluster_features.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/traveler_cluster_features.png")
-plt.close()
+save_figure(fig, f"{results_dir}/traveler_cluster_features.png")
 
-# 5. Mode Distribution by Traveler Cluster
 fig, ax = plt.subplots(figsize=(12, 6))
 mode_by_cluster_pct.plot(kind='bar', stacked=True, ax=ax, colormap='Set3')
 ax.set_xlabel('Traveler Cluster', fontsize=12)
@@ -424,14 +275,8 @@ ax.set_ylabel('Percentage (%)', fontsize=12)
 ax.set_title('Primary Travel Mode Distribution by Traveler Cluster', fontsize=14, fontweight='bold')
 ax.legend(title='Travel Mode', bbox_to_anchor=(1.05, 1), loc='upper left')
 ax.set_xticklabels(ax.get_xticklabels(), rotation=0)
-plt.tight_layout()
-plt.savefig(f"{results_dir}/traveler_cluster_modes.png", dpi=300, bbox_inches='tight')
-print(f"   Saved: {results_dir}/traveler_cluster_modes.png")
-plt.close()
+save_figure(fig, f"{results_dir}/traveler_cluster_modes.png")
 
-# ============================================================================
-# GENERATE SUMMARY REPORT
-# ============================================================================
 print("\nGenerating summary report...")
 
 summary_report = f"""
@@ -626,6 +471,6 @@ print(f"\nAll clustering results saved to '{results_dir}/' directory.")
 print("\nKey Findings:")
 print(f"  - Identified {optimal_k_person} distinct traveler profiles")
 print(f"  - Identified {optimal_k_trip} distinct trip patterns")
-print(f"  - Vehicle ownership and trip distance are key differentiators")
-print(f"  - Results reveal heterogeneous travel behavior across population")
+print("  - Vehicle ownership and trip distance are key differentiators")
+print("  - Results reveal heterogeneous travel behavior across population")
 

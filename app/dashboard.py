@@ -53,6 +53,32 @@ def dot(mode):
     return f'<i class="vista-key" style="background:{MODES[mode]}"></i>{escape(mode)}'
 
 
+def mode_share_row(group, measure):
+    """Build one region's bar and its table cells in the same mode order."""
+    missing_weight = group.weighted_share_pct.isna().all()
+    if missing_weight and measure == "weighted_share_pct":
+        return "No group weight", "<td>—</td>" * len(MODES)
+
+    # The mart omits modes with no trips. A zero count is still a defined sample share.
+    values = group.set_index("travel_mode")
+    segments, cells = [], []
+    for mode, color in MODES.items():
+        if mode in values.index:
+            share = values.at[mode, measure]
+            delta = values.at[mode, "delta_pp"]
+            count = values.at[mode, "trip_count"]
+        else:
+            share = delta = count = 0
+        label = f"{share:.1f}%" if share >= 12 else ""
+        tooltip = f"{mode} · {share:.2f}% · {count:,} sample trips"
+        segments.append(
+            f'<span title="{tooltip}" style="width:{share}%;background:{color}">{label}</span>'
+        )
+        diff = "—" if missing_weight else f"{delta:+.2f}"
+        cells.append(f'<td title="{tooltip}">{share:.2f}% <small>{diff}</small></td>')
+    return "".join(segments), "".join(cells)
+
+
 def overview(conn):
     shares = query(conn, """
         select home_region, day_type, time_period, trip_purpose, travel_mode,
@@ -84,32 +110,13 @@ def overview(conn):
     chart, table = [], []
     for (region, day), group in selected.groupby(["home_region", "day_type"]):
         trips = group.total_trips.iloc[0]
-        values = group.set_index("travel_mode")
-        # The mart returns observed modes. Absence within an observed group means
-        # zero trips, but an undefined weighted denominator applies to every mode.
-        missing_weight = group.weighted_share_pct.isna().all()
-        segments, cells = [], []
-        for mode, color in MODES.items():
-            share = values.at[mode, measure] if mode in values.index else 0
-            delta = values.at[mode, "delta_pp"] if mode in values.index else 0
-            count = values.at[mode, "trip_count"] if mode in values.index else 0
-            if missing_weight and measure == "weighted_share_pct":
-                cells.append("<td>—</td>")
-                continue
-            label = f"{share:.1f}%" if share >= 12 else ""
-            tooltip = f"{mode} · {share:.2f}% · {count:,} sample trips"
-            segments.append(
-                f'<span title="{tooltip}" style="width:{share}%;background:{color}">{label}</span>'
-            )
-            diff = "—" if missing_weight else f"{delta:+.2f}"
-            cells.append(f'<td title="{tooltip}">{share:.2f}% <small>{diff}</small></td>')
+        ribbon, cells = mode_share_row(group, measure)
         region, day = escape(region), escape(day)
-        ribbon = "".join(segments) or "No group weight"
         chart.append(
             f'<strong>{region}</strong><span>{day}</span><small class="n">n = {trips:,}</small>'
             f'<div class="vista-track">{ribbon}</div>'
         )
-        table.append(f'<tr><td>{region} · {day}</td>{"".join(cells)}</tr>')
+        table.append(f'<tr><td>{region} · {day}</td>{cells}</tr>')
 
     legend = "".join(f"<span>{dot(m)}</span>" for m in MODES)
     headers = "".join(f"<th>{escape(m)}</th>" for m in MODES)
@@ -277,6 +284,22 @@ def prediction_form(bundle):
         st.caption("These model scores are uncalibrated. Survey weights play no role in prediction.")
 
 
+def show_historical_scores():
+    history = ROOT / "artifacts/metrics/pretrip_model_comparison.csv"
+    if not history.exists():
+        return
+    scores = pd.read_csv(history).set_index("model")
+    if "XGBoost" not in scores.index:
+        return
+    ref = scores.loc["XGBoost"]
+    st.write(
+        f"Historical v1 pretrip XGBoost achieved **{ref.macro_f1:.3f} Macro-F1** and "
+        f"**{ref.balanced_accuracy:.3f} balanced accuracy**. Its random trip split let "
+        "households appear on both sides and used recorded distance and trip order. "
+        "The two evaluations answer different questions."
+    )
+
+
 def evaluation(batch):
     from src.vista.ml import load_bundle
 
@@ -292,6 +315,11 @@ def evaluation(batch):
     if metrics["batch_id"] != batch.batch_id:
         st.error("The local model was trained on another batch. Run `make train` for this release.")
         return
+    show_model_scores(metrics)
+    prediction_form(bundle)
+
+
+def show_model_scores(metrics):
     split = metrics["split"]
     st.subheader(f"{metrics['model']} on unseen households")
     st.caption(
@@ -307,17 +335,7 @@ def evaluation(batch):
     c.metric("Balanced accuracy", f"{metrics['balanced_accuracy']:.3f}")
     d.metric("Accuracy", f"{metrics['accuracy']:.3f}")
 
-    history = ROOT / "artifacts/metrics/pretrip_model_comparison.csv"
-    if history.exists():
-        old = pd.read_csv(history).set_index("model")
-        if "XGBoost" in old.index:
-            ref = old.loc["XGBoost"]
-            st.write(
-                f"Historical v1 pretrip XGBoost achieved **{ref.macro_f1:.3f} Macro-F1** and "
-                f"**{ref.balanced_accuracy:.3f} balanced accuracy**. Its random trip split let "
-                "households appear on both sides and used recorded distance and trip order. "
-                "The two evaluations answer different questions."
-            )
+    show_historical_scores()
     st.subheader("Per-class performance")
     scores = pd.DataFrame.from_dict(metrics["per_class"], orient="index")
     st.dataframe(scores.round(3), width="stretch")
@@ -330,7 +348,6 @@ def evaluation(batch):
         for key in ["cv", "ablations"]:
             table = pd.DataFrame.from_dict(metrics[key], orient="index")[["mean", "std"]]
             st.dataframe(table.round(4), width="stretch")
-    prediction_form(bundle)
 
 
 def main():
